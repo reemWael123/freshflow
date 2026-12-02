@@ -1,0 +1,58 @@
+.ff-order-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.ff-tab-panel {
+  padding-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.ff-tab-header-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ff-sub-tag {
+  margin-top: 0.2rem;
+  font-size: 0.76rem;
+  color: var(--ff-conflict);
+}
+
+.ff-inline-resolve {
+  margin-top: 0.45rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.ff-shipment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.ff-shipment-card {
+  border: 1px solid var(--ff-border);
+  border-radius: var(--ff-radius-md);
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  background: var(--ff-surface-subtle);
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+}

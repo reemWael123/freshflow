@@ -1,0 +1,209 @@
+<div class="ff-page">
+  <header class="ff-page-header">
+    <div>
+      <h1 class="ff-page-title">Orders Workspace</h1>
+      <p class="ff-page-subtitle">
+        Search, filter, and review wholesale customer orders. Search uses RxJS <code>switchMap</code> so slower stale responses never overwrite newer queries.
+      </p>
+    </div>
+    <div class="ff-actions-row">
+      <a routerLink="/allocation" class="ff-btn">Allocation Workbench</a>
+      <a routerLink="/fulfillment" class="ff-btn ff-btn-primary">Fulfillment &amp; Dispatch</a>
+    </div>
+  </header>
+
+  <section class="ff-card">
+    <form [formGroup]="filterForm" class="ff-filter-bar" aria-label="Order filters">
+      <div class="ff-field ff-field-grow">
+        <label for="order-search">Search (Order ID / Customer)</label>
+        <input
+          id="order-search"
+          type="search"
+          class="ff-input"
+          formControlName="search"
+          placeholder="e.g. ORD-1001, Nile Garden, Cedar…"
+        />
+      </div>
+
+      <div class="ff-field">
+        <label for="order-status">Status</label>
+        <select id="order-status" class="ff-select" formControlName="status">
+          @for (s of statusOptions; track s) {
+            <option [value]="s">{{ s === 'ALL' ? 'All Statuses' : s.replace('_', ' ') }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="ff-field">
+        <label for="order-customer">Customer</label>
+        <select id="order-customer" class="ff-select" formControlName="customerId">
+          <option value="">All Customers</option>
+          @for (cust of store.customers(); track cust.id) {
+            <option [value]="cust.id">{{ cust.name }} ({{ cust.id }})</option>
+          }
+        </select>
+      </div>
+
+      <div class="ff-field">
+        <label for="order-alert">Operational Filter</label>
+        <select id="order-alert" class="ff-select" formControlName="alertType">
+          <option value="">All Orders</option>
+          <option value="PENDING_REVIEW">Pending Review</option>
+          <option value="ALLOCATION_ISSUES">Allocation / Integrity Issues</option>
+          <option value="DISPATCH_QUEUE">Dispatch Queue</option>
+          <option value="CREDIT_ALERTS">Credit Alert Accounts</option>
+        </select>
+      </div>
+
+      <div class="ff-field">
+        <label for="order-date">Delivery Date</label>
+        <input id="order-date" type="date" class="ff-input" formControlName="deliveryDate" />
+      </div>
+
+      <button type="button" class="ff-btn" (click)="resetFilters()">Reset Filters</button>
+    </form>
+  </section>
+
+  @if (store.ordersSearchError(); as err) {
+    <ff-alert-banner
+      tone="danger"
+      title="Failed to Query Orders"
+      [message]="err.message"
+      actionLabel="Retry"
+      (action)="triggerSearch()"
+    />
+  }
+
+  <section class="ff-card">
+    <div class="ff-card-header">
+      <h2 class="ff-card-title">
+        Orders ({{ sortedRows().length }})
+        @if (store.ordersSearching()) {
+          <span class="ff-muted">· Loading latest query…</span>
+        }
+      </h2>
+    </div>
+
+    @if (store.ordersSearching() && pagedRows().length === 0) {
+      <ff-empty-state [loading]="true" title="Loading orders…" description="Querying authoritative order records." />
+    } @else if (pagedRows().length === 0) {
+      <ff-empty-state
+        title="No matching orders"
+        description="Adjust or clear your active filters to view orders."
+        actionLabel="Clear Filters"
+        (action)="resetFilters()"
+      />
+    } @else {
+      <div class="ff-table-wrap">
+        <table class="ff-table">
+          <thead>
+            <tr>
+              <th>
+                <button type="button" class="ff-sort-btn" (click)="toggleSort('id')">
+                  Order ID {{ sortField() === 'id' ? (sortDir() === 'asc' ? '▲' : '▼') : '' }}
+                </button>
+              </th>
+              <th>Customer</th>
+              <th>
+                <button type="button" class="ff-sort-btn" (click)="toggleSort('requestedDeliveryDate')">
+                  Delivery Date
+                  {{ sortField() === 'requestedDeliveryDate' ? (sortDir() === 'asc' ? '▲' : '▼') : '' }}
+                </button>
+              </th>
+              <th>
+                <button type="button" class="ff-sort-btn" (click)="toggleSort('status')">
+                  Status {{ sortField() === 'status' ? (sortDir() === 'asc' ? '▲' : '▼') : '' }}
+                </button>
+              </th>
+              <th class="num">Fulfillment</th>
+              <th class="num">Allocated</th>
+              <th class="num">Line Subtotal</th>
+              <th class="num">
+                <button type="button" class="ff-sort-btn" (click)="toggleSort('creditReservation')">
+                  Credit Res.
+                  {{ sortField() === 'creditReservation' ? (sortDir() === 'asc' ? '▲' : '▼') : '' }}
+                </button>
+              </th>
+              <th>Signals</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of pagedRows(); track row.order.id) {
+              <tr
+                [class.ff-row-danger]="row.isOverFulfilled || row.hasIntegrityIssues || row.creditExposure?.isAccountOnHold || row.creditExposure?.isCreditLimitExceeded"
+              >
+                <td class="ff-mono">
+                  <a [routerLink]="['/orders', row.order.id]" class="ff-order-link">{{ row.order.id }}</a>
+                </td>
+                <td>
+                  @if (row.customer) {
+                    <a [routerLink]="['/customers', row.customer.id]">{{ row.customer.name }}</a>
+                    <div class="ff-muted">Min shelf life: {{ row.customer.minimumRemainingShelfLifeDays }}d</div>
+                  } @else {
+                    {{ row.order.customerId }}
+                  }
+                </td>
+                <td class="ff-mono">{{ row.order.requestedDeliveryDate }}</td>
+                <td><ff-status-badge [status]="row.order.status" /></td>
+                <td class="num">
+                  <strong>{{ row.totalFulfilledQty }}</strong> / {{ row.totalRequestedQty }}
+                  <div class="ff-muted">Rem: {{ row.totalRemainingQty }}</div>
+                </td>
+                <td class="num">
+                  @if (row.totalLedgerAllocatedQty > 0) {
+                    <div>Ledger: {{ row.totalLedgerAllocatedQty }}</div>
+                  }
+                  @if (row.totalLegacyAllocatedQty > 0) {
+                    <div class="ff-muted">Legacy: {{ row.totalLegacyAllocatedQty }}</div>
+                  }
+                  @if (row.totalLedgerAllocatedQty === 0 && row.totalLegacyAllocatedQty === 0) {
+                    <span class="ff-muted">0</span>
+                  }
+                </td>
+                <td class="num">{{ row.lineSubtotal | egpCurrency }}</td>
+                <td class="num">{{ row.order.creditReservation | egpCurrency }}</td>
+                <td>
+                  <div class="ff-signal-stack">
+                    @if (row.isOverFulfilled) {
+                      <ff-status-badge status="OVER_FULFILLED" />
+                    }
+                    @if (row.creditExposure?.isAccountOnHold) {
+                      <ff-status-badge status="ACCOUNT_ON_HOLD" />
+                    }
+                    @if (row.creditExposure?.isCreditLimitExceeded) {
+                      <ff-status-badge status="CREDIT_BLOCK" />
+                    }
+                    @if (row.pendingSubstitutionsCount > 0) {
+                      <ff-status-badge
+                        status="PENDING_CUSTOMER_APPROVAL"
+                        [label]="row.pendingSubstitutionsCount + ' Sub Pending'"
+                      />
+                    }
+                  </div>
+                </td>
+                <td>
+                  <a [routerLink]="['/orders', row.order.id]" class="ff-btn ff-btn-sm">Inspect</a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ff-pagination">
+        <span>
+          Page {{ page() }} of {{ totalPages() }} · Showing {{ pagedRows().length }} of {{ sortedRows().length }} orders
+        </span>
+        <div class="ff-pagination-actions">
+          <button type="button" class="ff-btn ff-btn-sm" [disabled]="page() <= 1" (click)="prevPage()">
+            Previous
+          </button>
+          <button type="button" class="ff-btn ff-btn-sm" [disabled]="page() >= totalPages()" (click)="nextPage()">
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+</div>

@@ -1,0 +1,29 @@
+@if (confirmService.pending(); as pending) {
+  <div class="ff-modal-backdrop" (click)="confirmService.cancel()">
+    <div
+      class="ff-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ff-confirm-title"
+      (click)="$event.stopPropagation()"
+    >
+      <h2 id="ff-confirm-title" class="ff-modal__title">{{ pending.options.title }}</h2>
+      <p class="ff-modal__message">{{ pending.options.message }}</p>
+      <div class="ff-modal__actions">
+        <button type="button" class="ff-btn" (click)="confirmService.cancel()">
+          {{ pending.options.cancelLabel ?? 'Cancel' }}
+        </button>
+        <button
+          type="button"
+          class="ff-btn"
+          [class.ff-btn-primary]="!pending.options.tone || pending.options.tone === 'primary'"
+          [class.ff-btn-danger]="pending.options.tone === 'danger'"
+          [class.ff-btn-warning]="pending.options.tone === 'warning'"
+          (click)="confirmService.accept()"
+        >
+          {{ pending.options.confirmLabel ?? 'Confirm' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

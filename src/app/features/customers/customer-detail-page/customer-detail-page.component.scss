@@ -1,0 +1,17 @@
+.ff-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ff-sim-box {
+  border-color: #ddd6fe;
+  background: #faf9ff;
+}
+
+.ff-sim-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}

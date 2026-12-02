@@ -1,0 +1,69 @@
+.ff-field-grow {
+  flex: 1 1 240px;
+}
+
+.ff-sort-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.ff-product-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 0.55rem;
+}
+
+.ff-product-chip {
+  text-align: left;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--ff-radius-sm);
+  border: 1px solid var(--ff-border);
+  background: var(--ff-surface-subtle);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+
+  &:hover {
+    border-color: var(--ff-brand);
+  }
+
+  &.active {
+    background: var(--ff-brand-soft);
+    border-color: var(--ff-brand);
+  }
+
+  &__name {
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
+
+  &__qty {
+    font-weight: 700;
+    color: var(--ff-brand);
+    font-size: 0.84rem;
+  }
+}
+
+.ff-inspector {
+  border-color: var(--ff-brand);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+
+  &__allocs {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    h3 {
+      font-size: 0.9rem;
+    }
+  }
+}

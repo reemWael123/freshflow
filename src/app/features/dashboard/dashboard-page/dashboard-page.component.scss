@@ -1,0 +1,108 @@
+.ff-kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.95rem 1.05rem;
+  border-radius: var(--ff-radius-md);
+  border: 1px solid var(--ff-border);
+  border-top: 3px solid var(--ff-brand);
+  background: var(--ff-surface);
+  box-shadow: var(--ff-shadow-sm);
+  color: var(--ff-text);
+  text-decoration: none;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--ff-shadow-md);
+    text-decoration: none;
+  }
+
+  &--info {
+    border-top-color: var(--ff-info);
+  }
+
+  &--success {
+    border-top-color: var(--ff-success);
+  }
+
+  &--warning {
+    border-top-color: var(--ff-warning);
+  }
+
+  &--danger {
+    border-top-color: var(--ff-danger);
+  }
+
+  &__label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--ff-text-secondary);
+  }
+
+  &__value {
+    font-size: 1.65rem;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+
+  &__meta {
+    font-size: 0.78rem;
+    color: var(--ff-text-muted);
+  }
+}
+
+.ff-alert-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.ff-alert-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.62rem 0.75rem;
+  border-radius: var(--ff-radius-sm);
+  background: var(--ff-surface-subtle);
+  color: var(--ff-text);
+  text-decoration: none;
+  transition: background-color 0.14s ease;
+
+  &:hover {
+    background: #eef3f8;
+    text-decoration: none;
+  }
+
+  &--bordered {
+    border: 1px solid var(--ff-border);
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__title {
+    font-weight: 650;
+    font-size: 0.87rem;
+  }
+
+  &__sub {
+    font-size: 0.78rem;
+    color: var(--ff-text-secondary);
+  }
+}
+
+.ff-pending-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 0.65rem;
+}

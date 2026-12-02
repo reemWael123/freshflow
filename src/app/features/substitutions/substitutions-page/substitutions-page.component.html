@@ -1,0 +1,250 @@
+<div class="ff-page">
+  <header class="ff-page-header">
+    <div>
+      <h1 class="ff-page-title">Substitutions Workspace</h1>
+      <p class="ff-page-subtitle">
+        Track product substitution requests, price impact, and customer approval decisions without ever overwriting originally requested items.
+      </p>
+    </div>
+    <button
+      type="button"
+      class="ff-btn ff-btn-primary"
+      (click)="showProposalForm.set(!showProposalForm())"
+    >
+      {{ showProposalForm() ? 'Close Proposal Form' : '+ Propose Substitution' }}
+    </button>
+  </header>
+
+  @if (showProposalForm()) {
+    <section class="ff-card ff-proposal-card">
+      <div class="ff-card-header">
+        <h2 class="ff-card-title">Propose Product Substitution</h2>
+        <span class="ff-muted">Recommended substitutes appear first; other active products remain allowed with warning.</span>
+      </div>
+
+      <form [formGroup]="proposalForm" class="ff-proposal-grid" (ngSubmit)="submitProposal()">
+        <div class="ff-field">
+          <label for="sub-order">Order</label>
+          <select
+            id="sub-order"
+            class="ff-select"
+            formControlName="orderId"
+            (change)="onOrderChanged($any($event.target).value)"
+          >
+            <option value="">Select order…</option>
+            @for (order of openOrders(); track order.id) {
+              <option [value]="order.id">
+                {{ order.id }} — {{ store.customerById().get(order.customerId)?.name }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="ff-field">
+          <label for="sub-line">Order Line</label>
+          <select
+            id="sub-line"
+            class="ff-select"
+            formControlName="orderItemId"
+            (change)="onOrderItemChanged($any($event.target).value)"
+          >
+            <option value="">Select line…</option>
+            @for (item of selectedOrderItems(); track item.id) {
+              <option [value]="item.id">
+                {{ item.id }} — {{ getProductName(item.productId) }} (Req: {{ item.requestedQty }} at {{ item.unitPriceSnapshot }} EGP)
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="ff-field">
+          <label for="sub-product">Proposed Replacement Product</label>
+          <select
+            id="sub-product"
+            class="ff-select"
+            formControlName="proposedProductId"
+            (change)="onProposedProductChanged($any($event.target).value)"
+          >
+            <option value="">Select replacement…</option>
+            @for (cand of candidateReplacementProducts(); track cand.product.id) {
+              <option [value]="cand.product.id">
+                {{ cand.recommended ? '★ Recommended: ' : '' }}{{ cand.product.name }} ({{ cand.product.id }}) — Base {{ cand.product.basePrice }} EGP
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="ff-field">
+          <label for="sub-qty">Proposed Quantity</label>
+          <input id="sub-qty" type="number" min="1" class="ff-input" formControlName="proposedQty" />
+        </div>
+
+        <div class="ff-field">
+          <label for="sub-price">Proposed Unit Price (EGP)</label>
+          <input
+            id="sub-price"
+            type="number"
+            min="0"
+            step="0.5"
+            class="ff-input"
+            formControlName="proposedUnitPrice"
+          />
+        </div>
+
+        <div class="ff-proposal-actions">
+          @if (previewPriceImpact(); as impact) {
+            <span class="ff-muted">
+              Original: {{ impact.originalTotal | egpCurrency }} → Proposed: {{ impact.proposedTotal | egpCurrency }}
+              (<strong>Δ {{ impact.delta | egpCurrency: true }}</strong>)
+            </span>
+          }
+          <button
+            type="submit"
+            class="ff-btn ff-btn-primary"
+            [disabled]="proposalForm.invalid || store.mutation().phase === 'pending'"
+          >
+            Submit Substitution Request
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  <section class="ff-card">
+    <div class="ff-filter-bar">
+      <div class="ff-field ff-field-grow">
+        <label for="sub-search">Search Substitution / Order / Product</label>
+        <input
+          id="sub-search"
+          type="search"
+          class="ff-input"
+          [value]="searchQuery()"
+          (input)="searchQuery.set($any($event.target).value)"
+          placeholder="SUB-001, ORD-1003, Strawberries…"
+        />
+      </div>
+
+      <div class="ff-field">
+        <label for="sub-status">Approval Status</label>
+        <select
+          id="sub-status"
+          class="ff-select"
+          [value]="statusFilter()"
+          (change)="statusFilter.set($any($event.target).value)"
+        >
+          <option value="ALL">All Statuses</option>
+          <option value="PENDING_CUSTOMER_APPROVAL">Pending Customer Approval</option>
+          <option value="APPROVED">Approved</option>
+          <option value="REJECTED">Rejected</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  @if (filteredSubstitutions().length === 0) {
+    <ff-empty-state
+      title="No matching substitution requests"
+      description="No substitution requests match your active filters."
+    />
+  } @else {
+    <div class="ff-sub-list">
+      @for (ev of filteredSubstitutions(); track ev.substitution.id) {
+        <article class="ff-card ff-sub-card">
+          <div class="ff-card-header">
+            <div>
+              <h2 class="ff-card-title">
+                <span class="ff-mono">{{ ev.substitution.id }}</span> —
+                Order <a [routerLink]="['/orders', ev.substitution.orderId]">{{ ev.substitution.orderId }}</a>
+                (Line <span class="ff-mono">{{ ev.substitution.orderItemId }}</span>)
+              </h2>
+              @if (ev.substitution.decidedAt) {
+                <p class="ff-muted">Decided at {{ ev.substitution.decidedAt }}</p>
+              }
+            </div>
+            <div class="ff-actions-row">
+              @if (ev.isRecommendedSubstitute) {
+                <ff-status-badge status="ELIGIBLE" label="Recommended Pair" />
+              } @else {
+                <ff-status-badge status="WARNING" label="Non-Recommended Pair" />
+              }
+              <ff-status-badge [status]="ev.substitution.status" />
+            </div>
+          </div>
+
+          @if (ev.warningMessage) {
+            <ff-alert-banner tone="warning" title="Advisory Warning" [message]="ev.warningMessage" />
+          }
+
+          <div class="ff-kv-grid">
+            <div class="ff-kv">
+              <div class="ff-kv-label">Original Requested Product (Preserved)</div>
+              <div class="ff-kv-value">{{ ev.requestedProduct.name }} ({{ ev.requestedProduct.id }})</div>
+              <div class="ff-muted">
+                Qty: {{ ev.substitution.requestedQty }} {{ ev.requestedProduct.unit }} ·
+                Snapshot: {{ ev.originalUnitPriceSnapshot | egpCurrency }} ·
+                Total: {{ ev.originalLineTotal | egpCurrency }}
+              </div>
+            </div>
+
+            <div class="ff-kv">
+              <div class="ff-kv-label">Proposed Replacement Product</div>
+              <div class="ff-kv-value">{{ ev.proposedProduct.name }} ({{ ev.proposedProduct.id }})</div>
+              <div class="ff-muted">
+                Qty: {{ ev.substitution.proposedQty }} {{ ev.proposedProduct.unit }} ·
+                Proposed: {{ ev.substitution.proposedUnitPrice | egpCurrency }} ·
+                Total: {{ ev.proposedLineTotal | egpCurrency }}
+              </div>
+            </div>
+
+            <div class="ff-kv">
+              <div class="ff-kv-label">Commercial Price Impact</div>
+              <div
+                class="ff-kv-value"
+                [class.success]="ev.totalPriceImpact < 0"
+                [class.warning]="ev.totalPriceImpact > 0"
+              >
+                {{ ev.totalPriceImpact | egpCurrency: true }}
+              </div>
+              <div class="ff-muted">Unit delta: {{ ev.unitPriceDelta | egpCurrency: true }}</div>
+            </div>
+          </div>
+
+          <div class="ff-actions-row">
+            @if (ev.canDecideApproval) {
+              <button
+                type="button"
+                class="ff-btn ff-btn-primary"
+                [disabled]="store.mutation().phase === 'pending'"
+                (click)="decideSubstitution(ev.substitution.id, 'APPROVED')"
+              >
+                Record Customer Approval
+              </button>
+              <button
+                type="button"
+                class="ff-btn ff-btn-danger"
+                [disabled]="store.mutation().phase === 'pending'"
+                (click)="decideSubstitution(ev.substitution.id, 'REJECTED')"
+              >
+                Record Customer Rejection
+              </button>
+            }
+
+            @if (ev.canAllocateProposedProduct) {
+              <a
+                routerLink="/allocation"
+                [queryParams]="{ orderId: ev.substitution.orderId, itemId: ev.substitution.orderItemId }"
+                class="ff-btn ff-btn-primary"
+              >
+                Allocate Replacement Stock (Separate Step) →
+              </a>
+            }
+
+            <a [routerLink]="['/orders', ev.substitution.orderId]" class="ff-btn">
+              Inspect Order {{ ev.substitution.orderId }}
+            </a>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</div>

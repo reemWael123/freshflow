@@ -1,0 +1,1573 @@
+{
+  "meta": {
+    "datasetVersion": "1.0.0",
+    "currency": "EGP",
+    "timezone": "Africa/Cairo",
+    "asOf": "2026-12-01T09:00:00+02:00",
+    "notes": "Training simulation dataset. All entities and values are fictional."
+  },
+  "customers": [
+    {
+      "id": "CUST-001",
+      "name": "Nile Garden Restaurant Group",
+      "type": "RESTAURANT_GROUP",
+      "status": "ACTIVE",
+      "creditLimit": 100000,
+      "outstandingBalance": 65000,
+      "paymentTermsDays": 30,
+      "minimumRemainingShelfLifeDays": 3,
+      "allowContractPromotionStacking": false
+    },
+    {
+      "id": "CUST-002",
+      "name": "Cedar Hotel",
+      "type": "HOTEL",
+      "status": "ACTIVE",
+      "creditLimit": 250000,
+      "outstandingBalance": 120000,
+      "paymentTermsDays": 45,
+      "minimumRemainingShelfLifeDays": 5,
+      "allowContractPromotionStacking": true
+    },
+    {
+      "id": "CUST-003",
+      "name": "Urban Bites",
+      "type": "RESTAURANT",
+      "status": "ACTIVE",
+      "creditLimit": 50000,
+      "outstandingBalance": 18000,
+      "paymentTermsDays": 14,
+      "minimumRemainingShelfLifeDays": 2,
+      "allowContractPromotionStacking": false
+    },
+    {
+      "id": "CUST-004",
+      "name": "Green Basket Markets",
+      "type": "RETAIL_CHAIN",
+      "status": "ACTIVE",
+      "creditLimit": 180000,
+      "outstandingBalance": 45000,
+      "paymentTermsDays": 30,
+      "minimumRemainingShelfLifeDays": 7,
+      "allowContractPromotionStacking": false
+    },
+    {
+      "id": "CUST-005",
+      "name": "The Daily Plate",
+      "type": "RESTAURANT",
+      "status": "ON_HOLD",
+      "creditLimit": 30000,
+      "outstandingBalance": 31500,
+      "paymentTermsDays": 7,
+      "minimumRemainingShelfLifeDays": 2,
+      "allowContractPromotionStacking": false
+    },
+    {
+      "id": "CUST-006",
+      "name": "Palm View Resort",
+      "type": "HOTEL",
+      "status": "ACTIVE",
+      "creditLimit": 300000,
+      "outstandingBalance": 80000,
+      "paymentTermsDays": 45,
+      "minimumRemainingShelfLifeDays": 5,
+      "allowContractPromotionStacking": true
+    },
+    {
+      "id": "CUST-007",
+      "name": "Cornerstone Cafe",
+      "type": "CAFE",
+      "status": "ACTIVE",
+      "creditLimit": 40000,
+      "outstandingBalance": 10000,
+      "paymentTermsDays": 14,
+      "minimumRemainingShelfLifeDays": 1,
+      "allowContractPromotionStacking": false
+    },
+    {
+      "id": "CUST-008",
+      "name": "Metro Kitchen",
+      "type": "RESTAURANT_GROUP",
+      "status": "ACTIVE",
+      "creditLimit": 150000,
+      "outstandingBalance": 90000,
+      "paymentTermsDays": 30,
+      "minimumRemainingShelfLifeDays": 4,
+      "allowContractPromotionStacking": false
+    }
+  ],
+  "products": [
+    {
+      "id": "P-001",
+      "sku": "VEG-TOM-01",
+      "name": "Tomatoes",
+      "category": "VEGETABLES",
+      "unit": "KG",
+      "basePrice": 100,
+      "active": true,
+      "substitutableWith": [
+        "P-002"
+      ]
+    },
+    {
+      "id": "P-002",
+      "sku": "VEG-CHT-02",
+      "name": "Cherry Tomatoes",
+      "category": "VEGETABLES",
+      "unit": "KG",
+      "basePrice": 135,
+      "active": true,
+      "substitutableWith": [
+        "P-001"
+      ]
+    },
+    {
+      "id": "P-003",
+      "sku": "VEG-POT-01",
+      "name": "Potatoes",
+      "category": "VEGETABLES",
+      "unit": "KG",
+      "basePrice": 45,
+      "active": true,
+      "substitutableWith": []
+    },
+    {
+      "id": "P-004",
+      "sku": "VEG-ONI-01",
+      "name": "Onions",
+      "category": "VEGETABLES",
+      "unit": "KG",
+      "basePrice": 38,
+      "active": true,
+      "substitutableWith": []
+    },
+    {
+      "id": "P-005",
+      "sku": "DAI-MIL-01",
+      "name": "Fresh Milk",
+      "category": "DAIRY",
+      "unit": "L",
+      "basePrice": 42,
+      "active": true,
+      "substitutableWith": []
+    },
+    {
+      "id": "P-006",
+      "sku": "DAI-YOG-01",
+      "name": "Plain Yogurt",
+      "category": "DAIRY",
+      "unit": "KG",
+      "basePrice": 75,
+      "active": true,
+      "substitutableWith": []
+    },
+    {
+      "id": "P-007",
+      "sku": "FRU-BAN-01",
+      "name": "Bananas",
+      "category": "FRUIT",
+      "unit": "KG",
+      "basePrice": 55,
+      "active": true,
+      "substitutableWith": []
+    },
+    {
+      "id": "P-008",
+      "sku": "FRU-STR-01",
+      "name": "Strawberries",
+      "category": "FRUIT",
+      "unit": "KG",
+      "basePrice": 120,
+      "active": true,
+      "substitutableWith": []
+    },
+    {
+      "id": "P-009",
+      "sku": "MEA-CHI-01",
+      "name": "Chicken Breast",
+      "category": "MEAT",
+      "unit": "KG",
+      "basePrice": 210,
+      "active": true,
+      "substitutableWith": []
+    },
+    {
+      "id": "P-010",
+      "sku": "MEA-BEF-01",
+      "name": "Beef Cubes",
+      "category": "MEAT",
+      "unit": "KG",
+      "basePrice": 390,
+      "active": true,
+      "substitutableWith": []
+    },
+    {
+      "id": "P-011",
+      "sku": "VEG-LET-01",
+      "name": "Lettuce",
+      "category": "VEGETABLES",
+      "unit": "PCS",
+      "basePrice": 18,
+      "active": true,
+      "substitutableWith": []
+    },
+    {
+      "id": "P-012",
+      "sku": "DAI-CHE-01",
+      "name": "Feta Cheese",
+      "category": "DAIRY",
+      "unit": "KG",
+      "basePrice": 160,
+      "active": true,
+      "substitutableWith": []
+    }
+  ],
+  "pricingAgreements": [
+    {
+      "id": "AGR-001",
+      "customerId": "CUST-001",
+      "productId": "P-001",
+      "unitPrice": 85,
+      "validFrom": "2026-11-01",
+      "validTo": "2026-12-31",
+      "priority": 100,
+      "allowPromotionStacking": false
+    },
+    {
+      "id": "AGR-002",
+      "customerId": "CUST-001",
+      "productId": "P-003",
+      "unitPrice": 40,
+      "validFrom": "2026-11-01",
+      "validTo": "2026-12-31",
+      "priority": 100,
+      "allowPromotionStacking": false
+    },
+    {
+      "id": "AGR-003",
+      "customerId": "CUST-002",
+      "productId": "P-005",
+      "unitPrice": 37,
+      "validFrom": "2026-10-01",
+      "validTo": "2027-03-31",
+      "priority": 100,
+      "allowPromotionStacking": true
+    },
+    {
+      "id": "AGR-004",
+      "customerId": "CUST-004",
+      "productId": "P-007",
+      "unitPrice": 49,
+      "validFrom": "2026-11-15",
+      "validTo": "2026-12-15",
+      "priority": 100,
+      "allowPromotionStacking": false
+    },
+    {
+      "id": "AGR-005",
+      "customerId": "CUST-006",
+      "productId": "P-009",
+      "unitPrice": 195,
+      "validFrom": "2026-11-01",
+      "validTo": "2027-01-31",
+      "priority": 100,
+      "allowPromotionStacking": true
+    }
+  ],
+  "promotions": [
+    {
+      "id": "PROMO-001",
+      "productId": "P-001",
+      "discountPercent": 15,
+      "validFrom": "2026-12-01",
+      "validTo": "2026-12-10",
+      "active": true
+    },
+    {
+      "id": "PROMO-002",
+      "productId": "P-005",
+      "discountPercent": 5,
+      "validFrom": "2026-12-01",
+      "validTo": "2026-12-31",
+      "active": true
+    },
+    {
+      "id": "PROMO-003",
+      "productId": "P-008",
+      "discountPercent": 10,
+      "validFrom": "2026-11-25",
+      "validTo": "2026-12-05",
+      "active": true
+    }
+  ],
+  "inventoryBatches": [
+    {
+      "id": "B-001",
+      "productId": "P-001",
+      "supplierId": "SUP-01",
+      "warehouseId": "WH-A",
+      "receivedQty": 100,
+      "allocatedQty": 70,
+      "expiryDate": "2026-12-05",
+      "receivedDate": "2026-11-25",
+      "status": "AVAILABLE",
+      "version": 3
+    },
+    {
+      "id": "B-002",
+      "productId": "P-001",
+      "supplierId": "SUP-02",
+      "warehouseId": "WH-A",
+      "receivedQty": 80,
+      "allocatedQty": 20,
+      "expiryDate": "2026-12-12",
+      "receivedDate": "2026-11-29",
+      "status": "AVAILABLE",
+      "version": 2
+    },
+    {
+      "id": "B-003",
+      "productId": "P-001",
+      "supplierId": "SUP-01",
+      "warehouseId": "WH-B",
+      "receivedQty": 60,
+      "allocatedQty": 0,
+      "expiryDate": "2026-12-20",
+      "receivedDate": "2026-11-20",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-004",
+      "productId": "P-003",
+      "supplierId": "SUP-03",
+      "warehouseId": "WH-A",
+      "receivedQty": 120,
+      "allocatedQty": 20,
+      "expiryDate": "2027-01-10",
+      "receivedDate": "2026-11-20",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-005",
+      "productId": "P-004",
+      "supplierId": "SUP-03",
+      "warehouseId": "WH-A",
+      "receivedQty": 30,
+      "allocatedQty": 0,
+      "expiryDate": "2026-12-03",
+      "receivedDate": "2026-11-28",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-006",
+      "productId": "P-005",
+      "supplierId": "SUP-04",
+      "warehouseId": "WH-C",
+      "receivedQty": 100,
+      "allocatedQty": 30,
+      "expiryDate": "2026-12-04",
+      "receivedDate": "2026-11-30",
+      "status": "AVAILABLE",
+      "version": 2
+    },
+    {
+      "id": "B-007",
+      "productId": "P-005",
+      "supplierId": "SUP-04",
+      "warehouseId": "WH-C",
+      "receivedQty": 80,
+      "allocatedQty": 0,
+      "expiryDate": "2026-12-15",
+      "receivedDate": "2026-11-30",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-008",
+      "productId": "P-007",
+      "supplierId": "SUP-05",
+      "warehouseId": "WH-B",
+      "receivedQty": 90,
+      "allocatedQty": 10,
+      "expiryDate": "2026-12-08",
+      "receivedDate": "2026-11-29",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-009",
+      "productId": "P-008",
+      "supplierId": "SUP-05",
+      "warehouseId": "WH-B",
+      "receivedQty": 40,
+      "allocatedQty": 0,
+      "expiryDate": "2026-12-02",
+      "receivedDate": "2026-11-30",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-010",
+      "productId": "P-009",
+      "supplierId": "SUP-06",
+      "warehouseId": "WH-C",
+      "receivedQty": 70,
+      "allocatedQty": 10,
+      "expiryDate": "2026-12-06",
+      "receivedDate": "2026-11-29",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-011",
+      "productId": "P-010",
+      "supplierId": "SUP-06",
+      "warehouseId": "WH-C",
+      "receivedQty": 45,
+      "allocatedQty": 5,
+      "expiryDate": "2026-12-18",
+      "receivedDate": "2026-11-27",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-012",
+      "productId": "P-011",
+      "supplierId": "SUP-01",
+      "warehouseId": "WH-A",
+      "receivedQty": 100,
+      "allocatedQty": 15,
+      "expiryDate": "2026-12-03",
+      "receivedDate": "2026-11-30",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-013",
+      "productId": "P-012",
+      "supplierId": "SUP-04",
+      "warehouseId": "WH-C",
+      "receivedQty": 35,
+      "allocatedQty": 5,
+      "expiryDate": "2026-12-25",
+      "receivedDate": "2026-11-25",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-014",
+      "productId": "P-003",
+      "supplierId": "SUP-03",
+      "warehouseId": "WH-B",
+      "receivedQty": 60,
+      "allocatedQty": 0,
+      "expiryDate": "2027-01-20",
+      "receivedDate": "2026-11-28",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-015",
+      "productId": "P-001",
+      "supplierId": "SUP-03",
+      "warehouseId": "WH-C",
+      "receivedQty": 30,
+      "allocatedQty": 5,
+      "expiryDate": "2027-01-23",
+      "receivedDate": "2026-11-15",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-016",
+      "productId": "P-002",
+      "supplierId": "SUP-04",
+      "warehouseId": "WH-A",
+      "receivedQty": 43,
+      "allocatedQty": 12,
+      "expiryDate": "2027-01-26",
+      "receivedDate": "2026-11-16",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-017",
+      "productId": "P-003",
+      "supplierId": "SUP-05",
+      "warehouseId": "WH-B",
+      "receivedQty": 56,
+      "allocatedQty": 19,
+      "expiryDate": "2027-01-29",
+      "receivedDate": "2026-11-17",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-018",
+      "productId": "P-004",
+      "supplierId": "SUP-06",
+      "warehouseId": "WH-C",
+      "receivedQty": 69,
+      "allocatedQty": 6,
+      "expiryDate": "2027-02-01",
+      "receivedDate": "2026-11-18",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-019",
+      "productId": "P-005",
+      "supplierId": "SUP-01",
+      "warehouseId": "WH-A",
+      "receivedQty": 82,
+      "allocatedQty": 13,
+      "expiryDate": "2026-12-11",
+      "receivedDate": "2026-11-19",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-020",
+      "productId": "P-006",
+      "supplierId": "SUP-02",
+      "warehouseId": "WH-B",
+      "receivedQty": 95,
+      "allocatedQty": 0,
+      "expiryDate": "2026-12-14",
+      "receivedDate": "2026-11-20",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-021",
+      "productId": "P-007",
+      "supplierId": "SUP-03",
+      "warehouseId": "WH-C",
+      "receivedQty": 108,
+      "allocatedQty": 7,
+      "expiryDate": "2026-12-17",
+      "receivedDate": "2026-11-21",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-022",
+      "productId": "P-008",
+      "supplierId": "SUP-04",
+      "warehouseId": "WH-A",
+      "receivedQty": 26,
+      "allocatedQty": 14,
+      "expiryDate": "2026-12-20",
+      "receivedDate": "2026-11-22",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-023",
+      "productId": "P-009",
+      "supplierId": "SUP-05",
+      "warehouseId": "WH-B",
+      "receivedQty": 39,
+      "allocatedQty": 1,
+      "expiryDate": "2026-12-23",
+      "receivedDate": "2026-11-23",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-024",
+      "productId": "P-010",
+      "supplierId": "SUP-06",
+      "warehouseId": "WH-C",
+      "receivedQty": 52,
+      "allocatedQty": 8,
+      "expiryDate": "2026-12-26",
+      "receivedDate": "2026-11-24",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-025",
+      "productId": "P-011",
+      "supplierId": "SUP-01",
+      "warehouseId": "WH-A",
+      "receivedQty": 65,
+      "allocatedQty": 15,
+      "expiryDate": "2026-12-29",
+      "receivedDate": "2026-11-25",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-026",
+      "productId": "P-012",
+      "supplierId": "SUP-02",
+      "warehouseId": "WH-B",
+      "receivedQty": 78,
+      "allocatedQty": 2,
+      "expiryDate": "2027-01-01",
+      "receivedDate": "2026-11-26",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-027",
+      "productId": "P-001",
+      "supplierId": "SUP-03",
+      "warehouseId": "WH-C",
+      "receivedQty": 91,
+      "allocatedQty": 9,
+      "expiryDate": "2027-01-04",
+      "receivedDate": "2026-11-27",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-028",
+      "productId": "P-002",
+      "supplierId": "SUP-04",
+      "warehouseId": "WH-A",
+      "receivedQty": 104,
+      "allocatedQty": 16,
+      "expiryDate": "2027-01-07",
+      "receivedDate": "2026-11-28",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-029",
+      "productId": "P-003",
+      "supplierId": "SUP-05",
+      "warehouseId": "WH-B",
+      "receivedQty": 117,
+      "allocatedQty": 3,
+      "expiryDate": "2027-01-10",
+      "receivedDate": "2026-11-29",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-030",
+      "productId": "P-004",
+      "supplierId": "SUP-06",
+      "warehouseId": "WH-C",
+      "receivedQty": 35,
+      "allocatedQty": 10,
+      "expiryDate": "2027-01-13",
+      "receivedDate": "2026-11-15",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-031",
+      "productId": "P-005",
+      "supplierId": "SUP-01",
+      "warehouseId": "WH-A",
+      "receivedQty": 48,
+      "allocatedQty": 17,
+      "expiryDate": "2027-01-16",
+      "receivedDate": "2026-11-16",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-032",
+      "productId": "P-006",
+      "supplierId": "SUP-02",
+      "warehouseId": "WH-B",
+      "receivedQty": 61,
+      "allocatedQty": 4,
+      "expiryDate": "2027-01-19",
+      "receivedDate": "2026-11-17",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-033",
+      "productId": "P-007",
+      "supplierId": "SUP-03",
+      "warehouseId": "WH-C",
+      "receivedQty": 74,
+      "allocatedQty": 11,
+      "expiryDate": "2027-01-22",
+      "receivedDate": "2026-11-18",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-034",
+      "productId": "P-008",
+      "supplierId": "SUP-04",
+      "warehouseId": "WH-A",
+      "receivedQty": 87,
+      "allocatedQty": 18,
+      "expiryDate": "2027-01-25",
+      "receivedDate": "2026-11-19",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-035",
+      "productId": "P-009",
+      "supplierId": "SUP-05",
+      "warehouseId": "WH-B",
+      "receivedQty": 100,
+      "allocatedQty": 5,
+      "expiryDate": "2027-01-28",
+      "receivedDate": "2026-11-20",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-036",
+      "productId": "P-010",
+      "supplierId": "SUP-06",
+      "warehouseId": "WH-C",
+      "receivedQty": 113,
+      "allocatedQty": 12,
+      "expiryDate": "2027-01-31",
+      "receivedDate": "2026-11-21",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-037",
+      "productId": "P-011",
+      "supplierId": "SUP-01",
+      "warehouseId": "WH-A",
+      "receivedQty": 31,
+      "allocatedQty": 19,
+      "expiryDate": "2026-12-10",
+      "receivedDate": "2026-11-22",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-038",
+      "productId": "P-012",
+      "supplierId": "SUP-02",
+      "warehouseId": "WH-B",
+      "receivedQty": 44,
+      "allocatedQty": 6,
+      "expiryDate": "2026-12-13",
+      "receivedDate": "2026-11-23",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-039",
+      "productId": "P-001",
+      "supplierId": "SUP-03",
+      "warehouseId": "WH-C",
+      "receivedQty": 57,
+      "allocatedQty": 13,
+      "expiryDate": "2026-12-16",
+      "receivedDate": "2026-11-24",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-040",
+      "productId": "P-002",
+      "supplierId": "SUP-04",
+      "warehouseId": "WH-A",
+      "receivedQty": 70,
+      "allocatedQty": 0,
+      "expiryDate": "2026-12-19",
+      "receivedDate": "2026-11-25",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-041",
+      "productId": "P-003",
+      "supplierId": "SUP-05",
+      "warehouseId": "WH-B",
+      "receivedQty": 83,
+      "allocatedQty": 7,
+      "expiryDate": "2026-12-22",
+      "receivedDate": "2026-11-26",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-042",
+      "productId": "P-004",
+      "supplierId": "SUP-06",
+      "warehouseId": "WH-C",
+      "receivedQty": 96,
+      "allocatedQty": 14,
+      "expiryDate": "2026-12-25",
+      "receivedDate": "2026-11-27",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-043",
+      "productId": "P-005",
+      "supplierId": "SUP-01",
+      "warehouseId": "WH-A",
+      "receivedQty": 109,
+      "allocatedQty": 1,
+      "expiryDate": "2026-12-28",
+      "receivedDate": "2026-11-28",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-044",
+      "productId": "P-006",
+      "supplierId": "SUP-02",
+      "warehouseId": "WH-B",
+      "receivedQty": 27,
+      "allocatedQty": 8,
+      "expiryDate": "2026-12-31",
+      "receivedDate": "2026-11-29",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-045",
+      "productId": "P-007",
+      "supplierId": "SUP-03",
+      "warehouseId": "WH-C",
+      "receivedQty": 40,
+      "allocatedQty": 15,
+      "expiryDate": "2027-01-03",
+      "receivedDate": "2026-11-15",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-046",
+      "productId": "P-008",
+      "supplierId": "SUP-04",
+      "warehouseId": "WH-A",
+      "receivedQty": 53,
+      "allocatedQty": 2,
+      "expiryDate": "2027-01-06",
+      "receivedDate": "2026-11-16",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-047",
+      "productId": "P-009",
+      "supplierId": "SUP-05",
+      "warehouseId": "WH-B",
+      "receivedQty": 66,
+      "allocatedQty": 9,
+      "expiryDate": "2027-01-09",
+      "receivedDate": "2026-11-17",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-048",
+      "productId": "P-010",
+      "supplierId": "SUP-06",
+      "warehouseId": "WH-C",
+      "receivedQty": 79,
+      "allocatedQty": 16,
+      "expiryDate": "2027-01-12",
+      "receivedDate": "2026-11-18",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-049",
+      "productId": "P-011",
+      "supplierId": "SUP-01",
+      "warehouseId": "WH-A",
+      "receivedQty": 92,
+      "allocatedQty": 3,
+      "expiryDate": "2027-01-15",
+      "receivedDate": "2026-11-19",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-050",
+      "productId": "P-012",
+      "supplierId": "SUP-02",
+      "warehouseId": "WH-B",
+      "receivedQty": 105,
+      "allocatedQty": 10,
+      "expiryDate": "2027-01-18",
+      "receivedDate": "2026-11-20",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-051",
+      "productId": "P-001",
+      "supplierId": "SUP-03",
+      "warehouseId": "WH-C",
+      "receivedQty": 118,
+      "allocatedQty": 17,
+      "expiryDate": "2027-01-21",
+      "receivedDate": "2026-11-21",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-052",
+      "productId": "P-002",
+      "supplierId": "SUP-04",
+      "warehouseId": "WH-A",
+      "receivedQty": 36,
+      "allocatedQty": 4,
+      "expiryDate": "2027-01-24",
+      "receivedDate": "2026-11-22",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-053",
+      "productId": "P-003",
+      "supplierId": "SUP-05",
+      "warehouseId": "WH-B",
+      "receivedQty": 49,
+      "allocatedQty": 11,
+      "expiryDate": "2027-01-27",
+      "receivedDate": "2026-11-23",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-054",
+      "productId": "P-004",
+      "supplierId": "SUP-06",
+      "warehouseId": "WH-C",
+      "receivedQty": 62,
+      "allocatedQty": 18,
+      "expiryDate": "2027-01-30",
+      "receivedDate": "2026-11-24",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-055",
+      "productId": "P-005",
+      "supplierId": "SUP-01",
+      "warehouseId": "WH-A",
+      "receivedQty": 75,
+      "allocatedQty": 5,
+      "expiryDate": "2026-12-09",
+      "receivedDate": "2026-11-25",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-056",
+      "productId": "P-006",
+      "supplierId": "SUP-02",
+      "warehouseId": "WH-B",
+      "receivedQty": 88,
+      "allocatedQty": 12,
+      "expiryDate": "2026-12-12",
+      "receivedDate": "2026-11-26",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-057",
+      "productId": "P-007",
+      "supplierId": "SUP-03",
+      "warehouseId": "WH-C",
+      "receivedQty": 101,
+      "allocatedQty": 19,
+      "expiryDate": "2026-12-15",
+      "receivedDate": "2026-11-27",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-058",
+      "productId": "P-008",
+      "supplierId": "SUP-04",
+      "warehouseId": "WH-A",
+      "receivedQty": 114,
+      "allocatedQty": 6,
+      "expiryDate": "2026-12-18",
+      "receivedDate": "2026-11-28",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-059",
+      "productId": "P-009",
+      "supplierId": "SUP-05",
+      "warehouseId": "WH-B",
+      "receivedQty": 32,
+      "allocatedQty": 13,
+      "expiryDate": "2026-12-21",
+      "receivedDate": "2026-11-29",
+      "status": "AVAILABLE",
+      "version": 1
+    },
+    {
+      "id": "B-060",
+      "productId": "P-010",
+      "supplierId": "SUP-06",
+      "warehouseId": "WH-C",
+      "receivedQty": 45,
+      "allocatedQty": 0,
+      "expiryDate": "2026-12-24",
+      "receivedDate": "2026-11-15",
+      "status": "AVAILABLE",
+      "version": 1
+    }
+  ],
+  "orders": [
+    {
+      "id": "ORD-1001",
+      "customerId": "CUST-001",
+      "createdAt": "2026-12-01T08:10:00+02:00",
+      "requestedDeliveryDate": "2026-12-04",
+      "status": "PENDING_REVIEW",
+      "items": [
+        {
+          "id": "OI-1",
+          "productId": "P-001",
+          "requestedQty": 100,
+          "unitPriceSnapshot": 85
+        },
+        {
+          "id": "OI-2",
+          "productId": "P-003",
+          "requestedQty": 50,
+          "unitPriceSnapshot": 40
+        }
+      ],
+      "creditReservation": 20000,
+      "version": 1
+    },
+    {
+      "id": "ORD-1002",
+      "customerId": "CUST-002",
+      "createdAt": "2026-12-01T08:20:00+02:00",
+      "requestedDeliveryDate": "2026-12-06",
+      "status": "PENDING_REVIEW",
+      "items": [
+        {
+          "id": "OI-3",
+          "productId": "P-005",
+          "requestedQty": 80,
+          "unitPriceSnapshot": 37
+        }
+      ],
+      "creditReservation": 2960,
+      "version": 1
+    },
+    {
+      "id": "ORD-1003",
+      "customerId": "CUST-003",
+      "createdAt": "2026-11-30T14:00:00+02:00",
+      "requestedDeliveryDate": "2026-12-03",
+      "status": "PENDING_REVIEW",
+      "items": [
+        {
+          "id": "OI-4",
+          "productId": "P-008",
+          "requestedQty": 20,
+          "unitPriceSnapshot": 120
+        },
+        {
+          "id": "OI-5",
+          "productId": "P-011",
+          "requestedQty": 20,
+          "unitPriceSnapshot": 18
+        }
+      ],
+      "creditReservation": 2760,
+      "version": 1
+    },
+    {
+      "id": "ORD-1004",
+      "customerId": "CUST-004",
+      "createdAt": "2026-11-30T12:00:00+02:00",
+      "requestedDeliveryDate": "2026-12-05",
+      "status": "ALLOCATED",
+      "items": [
+        {
+          "id": "OI-6",
+          "productId": "P-007",
+          "requestedQty": 40,
+          "unitPriceSnapshot": 49
+        }
+      ],
+      "creditReservation": 1960,
+      "version": 2
+    },
+    {
+      "id": "ORD-1005",
+      "customerId": "CUST-005",
+      "createdAt": "2026-11-29T10:00:00+02:00",
+      "requestedDeliveryDate": "2026-12-03",
+      "status": "ON_HOLD",
+      "items": [
+        {
+          "id": "OI-7",
+          "productId": "P-003",
+          "requestedQty": 20,
+          "unitPriceSnapshot": 45
+        }
+      ],
+      "creditReservation": 900,
+      "version": 1
+    },
+    {
+      "id": "ORD-1006",
+      "customerId": "CUST-006",
+      "createdAt": "2026-11-29T09:00:00+02:00",
+      "requestedDeliveryDate": "2026-12-07",
+      "status": "PARTIALLY_FULFILLED",
+      "items": [
+        {
+          "id": "OI-8",
+          "productId": "P-009",
+          "requestedQty": 50,
+          "unitPriceSnapshot": 195,
+          "fulfilledQty": 30
+        }
+      ],
+      "creditReservation": 9750,
+      "version": 4
+    },
+    {
+      "id": "ORD-1007",
+      "customerId": "CUST-007",
+      "createdAt": "2026-11-28T11:00:00+02:00",
+      "requestedDeliveryDate": "2026-12-02",
+      "status": "PENDING_REVIEW",
+      "items": [
+        {
+          "id": "OI-9",
+          "productId": "P-004",
+          "requestedQty": 25,
+          "unitPriceSnapshot": 38
+        }
+      ],
+      "creditReservation": 950,
+      "version": 1
+    },
+    {
+      "id": "ORD-1008",
+      "customerId": "CUST-008",
+      "createdAt": "2026-11-28T08:00:00+02:00",
+      "requestedDeliveryDate": "2026-12-05",
+      "status": "PENDING_REVIEW",
+      "items": [
+        {
+          "id": "OI-10",
+          "productId": "P-010",
+          "requestedQty": 15,
+          "unitPriceSnapshot": 390
+        }
+      ],
+      "creditReservation": 5850,
+      "version": 1
+    },
+    {
+      "id": "ORD-1009",
+      "customerId": "CUST-001",
+      "createdAt": "2026-11-28T08:15:00+02:00",
+      "requestedDeliveryDate": "2026-12-04",
+      "status": "PENDING_REVIEW",
+      "items": [
+        {
+          "id": "OI-09-1",
+          "productId": "P-007",
+          "requestedQty": 37,
+          "unitPriceSnapshot": 55
+        },
+        {
+          "id": "OI-09-2",
+          "productId": "P-010",
+          "requestedQty": 25,
+          "unitPriceSnapshot": 390
+        }
+      ],
+      "creditReservation": 11785,
+      "version": 1
+    },
+    {
+      "id": "ORD-1010",
+      "customerId": "CUST-002",
+      "createdAt": "2026-11-29T09:15:00+02:00",
+      "requestedDeliveryDate": "2026-12-05",
+      "status": "PENDING_REVIEW",
+      "items": [
+        {
+          "id": "OI-10-1",
+          "productId": "P-009",
+          "requestedQty": 40,
+          "unitPriceSnapshot": 210
+        },
+        {
+          "id": "OI-10-2",
+          "productId": "P-012",
+          "requestedQty": 5,
+          "unitPriceSnapshot": 160
+        }
+      ],
+      "creditReservation": 9200,
+      "version": 1
+    },
+    {
+      "id": "ORD-1011",
+      "customerId": "CUST-003",
+      "createdAt": "2026-11-30T10:15:00+02:00",
+      "requestedDeliveryDate": "2026-12-06",
+      "status": "ALLOCATED",
+      "items": [
+        {
+          "id": "OI-11-1",
+          "productId": "P-011",
+          "requestedQty": 43,
+          "unitPriceSnapshot": 18
+        },
+        {
+          "id": "OI-11-2",
+          "productId": "P-002",
+          "requestedQty": 10,
+          "unitPriceSnapshot": 135
+        }
+      ],
+      "creditReservation": 2124,
+      "version": 2
+    },
+    {
+      "id": "ORD-1012",
+      "customerId": "CUST-004",
+      "createdAt": "2026-11-27T11:15:00+02:00",
+      "requestedDeliveryDate": "2026-12-07",
+      "status": "PARTIALLY_FULFILLED",
+      "items": [
+        {
+          "id": "OI-12-1",
+          "productId": "P-001",
+          "requestedQty": 46,
+          "unitPriceSnapshot": 100,
+          "fulfilledQty": 23
+        },
+        {
+          "id": "OI-12-2",
+          "productId": "P-004",
+          "requestedQty": 15,
+          "unitPriceSnapshot": 38
+        }
+      ],
+      "creditReservation": 5170,
+      "version": 2
+    },
+    {
+      "id": "ORD-1013",
+      "customerId": "CUST-005",
+      "createdAt": "2026-11-28T12:15:00+02:00",
+      "requestedDeliveryDate": "2026-12-08",
+      "status": "ON_HOLD",
+      "items": [
+        {
+          "id": "OI-13-1",
+          "productId": "P-003",
+          "requestedQty": 49,
+          "unitPriceSnapshot": 45
+        },
+        {
+          "id": "OI-13-2",
+          "productId": "P-006",
+          "requestedQty": 20,
+          "unitPriceSnapshot": 75
+        }
+      ],
+      "creditReservation": 3705,
+      "version": 1
+    },
+    {
+      "id": "ORD-1014",
+      "customerId": "CUST-006",
+      "createdAt": "2026-11-29T13:15:00+02:00",
+      "requestedDeliveryDate": "2026-12-09",
+      "status": "PENDING_REVIEW",
+      "items": [
+        {
+          "id": "OI-14-1",
+          "productId": "P-005",
+          "requestedQty": 52,
+          "unitPriceSnapshot": 42
+        },
+        {
+          "id": "OI-14-2",
+          "productId": "P-008",
+          "requestedQty": 25,
+          "unitPriceSnapshot": 120
+        }
+      ],
+      "creditReservation": 5184,
+      "version": 1
+    },
+    {
+      "id": "ORD-1015",
+      "customerId": "CUST-007",
+      "createdAt": "2026-11-30T14:15:00+02:00",
+      "requestedDeliveryDate": "2026-12-10",
+      "status": "PENDING_REVIEW",
+      "items": [
+        {
+          "id": "OI-15-1",
+          "productId": "P-007",
+          "requestedQty": 10,
+          "unitPriceSnapshot": 55
+        },
+        {
+          "id": "OI-15-2",
+          "productId": "P-010",
+          "requestedQty": 5,
+          "unitPriceSnapshot": 390
+        }
+      ],
+      "creditReservation": 2500,
+      "version": 1
+    },
+    {
+      "id": "ORD-1016",
+      "customerId": "CUST-008",
+      "createdAt": "2026-11-27T15:15:00+02:00",
+      "requestedDeliveryDate": "2026-12-03",
+      "status": "PENDING_REVIEW",
+      "items": [
+        {
+          "id": "OI-16-1",
+          "productId": "P-009",
+          "requestedQty": 13,
+          "unitPriceSnapshot": 210
+        },
+        {
+          "id": "OI-16-2",
+          "productId": "P-012",
+          "requestedQty": 10,
+          "unitPriceSnapshot": 160
+        }
+      ],
+      "creditReservation": 4330,
+      "version": 1
+    },
+    {
+      "id": "ORD-1017",
+      "customerId": "CUST-001",
+      "createdAt": "2026-11-28T16:15:00+02:00",
+      "requestedDeliveryDate": "2026-12-04",
+      "status": "ALLOCATED",
+      "items": [
+        {
+          "id": "OI-17-1",
+          "productId": "P-011",
+          "requestedQty": 16,
+          "unitPriceSnapshot": 18
+        },
+        {
+          "id": "OI-17-2",
+          "productId": "P-002",
+          "requestedQty": 15,
+          "unitPriceSnapshot": 135
+        }
+      ],
+      "creditReservation": 2313,
+      "version": 2
+    },
+    {
+      "id": "ORD-1018",
+      "customerId": "CUST-002",
+      "createdAt": "2026-11-29T08:15:00+02:00",
+      "requestedDeliveryDate": "2026-12-05",
+      "status": "PARTIALLY_FULFILLED",
+      "items": [
+        {
+          "id": "OI-18-1",
+          "productId": "P-001",
+          "requestedQty": 19,
+          "unitPriceSnapshot": 100,
+          "fulfilledQty": 9
+        },
+        {
+          "id": "OI-18-2",
+          "productId": "P-004",
+          "requestedQty": 20,
+          "unitPriceSnapshot": 38
+        }
+      ],
+      "creditReservation": 2660,
+      "version": 2
+    },
+    {
+      "id": "ORD-1019",
+      "customerId": "CUST-003",
+      "createdAt": "2026-11-30T09:15:00+02:00",
+      "requestedDeliveryDate": "2026-12-06",
+      "status": "ON_HOLD",
+      "items": [
+        {
+          "id": "OI-19-1",
+          "productId": "P-003",
+          "requestedQty": 22,
+          "unitPriceSnapshot": 45
+        },
+        {
+          "id": "OI-19-2",
+          "productId": "P-006",
+          "requestedQty": 25,
+          "unitPriceSnapshot": 75
+        }
+      ],
+      "creditReservation": 2865,
+      "version": 1
+    },
+    {
+      "id": "ORD-1020",
+      "customerId": "CUST-004",
+      "createdAt": "2026-11-27T10:15:00+02:00",
+      "requestedDeliveryDate": "2026-12-07",
+      "status": "PENDING_REVIEW",
+      "items": [
+        {
+          "id": "OI-20-1",
+          "productId": "P-005",
+          "requestedQty": 25,
+          "unitPriceSnapshot": 42
+        },
+        {
+          "id": "OI-20-2",
+          "productId": "P-008",
+          "requestedQty": 5,
+          "unitPriceSnapshot": 120
+        }
+      ],
+      "creditReservation": 1650,
+      "version": 1
+    }
+  ],
+  "fulfillments": [
+    {
+      "id": "FUL-001",
+      "orderId": "ORD-1006",
+      "shipmentNo": 1,
+      "status": "DISPATCHED",
+      "dispatchedAt": "2026-11-30T15:30:00+02:00",
+      "items": [
+        {
+          "orderItemId": "OI-8",
+          "productId": "P-009",
+          "qty": 30
+        }
+      ]
+    },
+    {
+      "id": "FUL-012",
+      "orderId": "ORD-1012",
+      "shipmentNo": 1,
+      "status": "DISPATCHED",
+      "dispatchedAt": "2026-11-28T13:00:00+02:00",
+      "items": [
+        {
+          "orderItemId": "OI-12-1",
+          "productId": "P-001",
+          "qty": 23
+        }
+      ]
+    },
+    {
+      "id": "FUL-018",
+      "orderId": "ORD-1018",
+      "shipmentNo": 1,
+      "status": "DISPATCHED",
+      "dispatchedAt": "2026-11-28T13:00:00+02:00",
+      "items": [
+        {
+          "orderItemId": "OI-18-1",
+          "productId": "P-001",
+          "qty": 9
+        }
+      ]
+    }
+  ],
+  "substitutionRequests": [
+    {
+      "id": "SUB-001",
+      "orderId": "ORD-1003",
+      "orderItemId": "OI-4",
+      "requestedProductId": "P-008",
+      "proposedProductId": "P-007",
+      "requestedQty": 20,
+      "proposedQty": 20,
+      "status": "PENDING_CUSTOMER_APPROVAL",
+      "proposedUnitPrice": 55
+    }
+  ],
+  "warehouses": [
+    {
+      "id": "WH-A",
+      "name": "Cairo Central"
+    },
+    {
+      "id": "WH-B",
+      "name": "Giza Fresh Hub"
+    },
+    {
+      "id": "WH-C",
+      "name": "Cold Chain Facility"
+    }
+  ],
+  "suppliers": [
+    {
+      "id": "SUP-01",
+      "name": "Delta Farms"
+    },
+    {
+      "id": "SUP-02",
+      "name": "Nile Valley Produce"
+    },
+    {
+      "id": "SUP-03",
+      "name": "Harvest Gate"
+    },
+    {
+      "id": "SUP-04",
+      "name": "Pure Dairy"
+    },
+    {
+      "id": "SUP-05",
+      "name": "Sunrise Growers"
+    },
+    {
+      "id": "SUP-06",
+      "name": "Prime Protein"
+    }
+  ],
+  "simulation": {
+    "latencyMs": {
+      "readMin": 250,
+      "readMax": 900,
+      "writeMin": 500,
+      "writeMax": 1400
+    },
+    "enableVersionConflicts": true,
+    "enableRandomFailures": false,
+    "conflictBatchIds": [
+      "B-001"
+    ],
+    "serverEvents": [
+      {
+        "id": "EVT-001",
+        "type": "INVENTORY_CHANGED",
+        "targetId": "B-001",
+        "at": "2026-12-01T09:02:00+02:00",
+        "description": "Simulated concurrent allocation reduces available stock by 10 KG."
+      }
+    ]
+  }
+}

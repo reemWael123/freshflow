@@ -1,0 +1,40 @@
+.ff-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.ff-modal {
+  width: 100%;
+  max-width: 460px;
+  background: var(--ff-surface);
+  border: 1px solid var(--ff-border);
+  border-radius: var(--ff-radius-lg);
+  box-shadow: var(--ff-shadow-md);
+  padding: 1.35rem;
+
+  &__title {
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: var(--ff-text);
+  }
+
+  &__message {
+    margin-top: 0.55rem;
+    font-size: 0.9rem;
+    color: var(--ff-text-secondary);
+    white-space: pre-line;
+  }
+
+  &__actions {
+    margin-top: 1.25rem;
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6rem;
+  }
+}

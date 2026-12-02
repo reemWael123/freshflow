@@ -1,0 +1,307 @@
+<div class="ff-page">
+  <header class="ff-page-header">
+    <div>
+      <h1 class="ff-page-title">Fulfillment &amp; Dispatch</h1>
+      <p class="ff-page-subtitle">
+        Create full or partial shipments while preserving original requested quantities. Orders remain <code>PARTIALLY_FULFILLED</code> until every line is fulfilled or explicitly resolved.
+      </p>
+    </div>
+    <label class="ff-check-inline">
+      <input
+        type="checkbox"
+        [checked]="showCompleted()"
+        (change)="showCompleted.set($any($event.target).checked)"
+      />
+      <span>Include Completed Orders</span>
+    </label>
+  </header>
+
+  <section class="ff-card">
+    <div class="ff-filter-bar">
+      <div class="ff-field ff-field-grow">
+        <label for="ful-order">Select Order from Dispatch Queue</label>
+        <select
+          id="ful-order"
+          class="ff-select"
+          [value]="selectedOrderId()"
+          (change)="selectOrder($any($event.target).value)"
+        >
+          @for (order of queueOrders(); track order.id) {
+            <option [value]="order.id">
+              {{ order.id }} — {{ store.customerById().get(order.customerId)?.name }}
+              ({{ order.status.replace('_', ' ') }} · Deliv {{ order.requestedDeliveryDate }})
+            </option>
+          }
+        </select>
+      </div>
+      @if (selectedDetails(); as d) {
+        <a [routerLink]="['/orders', d.order.id]" class="ff-btn">Inspect Order</a>
+        <a routerLink="/allocation" [queryParams]="{ orderId: d.order.id }" class="ff-btn">
+          Allocate More Stock
+        </a>
+      }
+    </div>
+  </section>
+
+  @if (selectedDetails(); as d) {
+    @if (hasLegacyCommitments()) {
+      <ff-alert-banner
+        tone="warning"
+        title="Legacy Allocation — Batch Provenance Unknown"
+        message="Pre-seeded ALLOCATED orders have historical commitments without batch IDs. Dispatching them records source='LEGACY_ALLOCATION' with batchId=null and never mutates an arbitrary batch (which may conservatively under-report available warehouse stock)."
+      />
+    }
+
+    @if (hasIntegrityBlock()) {
+      <ff-alert-banner
+        tone="danger"
+        title="Dispatch Blocked — Over-Fulfillment or Integrity Issue"
+        message="One or more lines on this order have over-fulfillment or integrity errors. Further dispatch and completion are blocked until reconciled."
+      />
+    }
+
+    <section class="ff-card">
+      <div class="ff-card-header">
+        <div>
+          <h2 class="ff-card-title">{{ d.order.id }} — {{ d.customer.name }}</h2>
+          <p class="ff-muted">Delivery {{ d.order.requestedDeliveryDate }} · {{ d.fulfillments.length }} shipment(s) dispatched</p>
+        </div>
+        <ff-status-badge [status]="d.order.status" />
+      </div>
+
+      <div class="ff-table-wrap">
+        <table class="ff-table">
+          <thead>
+            <tr>
+              <th>Line</th>
+              <th>Product</th>
+              <th class="num">Requested (Original)</th>
+              <th class="num">Fulfilled</th>
+              <th class="num">Remaining</th>
+              <th class="num">Ready (Ledger)</th>
+              <th class="num">Ready (Legacy)</th>
+              <th class="num">Unallocated</th>
+              <th>State</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (lp of d.lineProgress; track lp.orderItemId) {
+              <tr [class.ff-row-danger]="lp.isOverFulfilled || lp.hasIntegrityIssues">
+                <td class="ff-mono">{{ lp.orderItemId }}</td>
+                <td>
+                  <strong>{{ getProductName(lp.requestedProductId) }}</strong>
+                  @if (lp.activeSubstitutionId) {
+                    <div class="ff-muted">
+                      Fulfilling approved sub ({{ lp.activeSubstitutionId }}): {{ getProductName(lp.effectiveProductId) }}
+                    </div>
+                  }
+                </td>
+                <td class="num">
+                  <strong>{{ lp.requestedQty }}</strong> {{ getProductUnit(lp.requestedProductId) }}
+                  @if (lp.effectiveTargetQty !== lp.requestedQty) {
+                    <div class="ff-muted">Target: {{ lp.effectiveTargetQty }}</div>
+                  }
+                </td>
+                <td class="num">
+                  {{ lp.fulfilledQty }}
+                  @if (lp.isOverFulfilled) {
+                    <div class="ff-field-error">+{{ lp.overFulfilledQty }} over!</div>
+                  }
+                </td>
+                <td class="num"><strong>{{ lp.remainingQty }}</strong></td>
+                <td class="num">{{ lp.dispatchableLedgerQty }}</td>
+                <td class="num">{{ lp.dispatchableLegacyQty }}</td>
+                <td class="num">{{ lp.unallocatedRemainingQty }}</td>
+                <td>
+                  @if (lp.isOverFulfilled) {
+                    <ff-status-badge status="OVER_FULFILLED" />
+                  } @else if (lp.hasIntegrityIssues) {
+                    <ff-status-badge status="DATA_INTEGRITY_ERROR" />
+                  } @else if (lp.isNormalComplete) {
+                    <ff-status-badge status="FULFILLED" label="Complete" />
+                  } @else if (lp.resolutionStatus === 'RESOLVED') {
+                    <ff-status-badge status="RESOLVED" />
+                  } @else {
+                    <ff-status-badge status="PARTIALLY_FULFILLED" label="Open" />
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ff-card">
+      <div class="ff-card-header">
+        <h2 class="ff-card-title">Create Shipment (Shipment #{{ d.fulfillments.length + 1 }})</h2>
+        <div class="ff-actions-row">
+          <button
+            type="button"
+            class="ff-btn ff-btn-sm"
+            [disabled]="dispatchableRows().length === 0"
+            (click)="fillAllDispatchable()"
+          >
+            Fill Ready Quantities
+          </button>
+          <button type="button" class="ff-btn ff-btn-sm" (click)="clearInputs()">Clear</button>
+        </div>
+      </div>
+
+      @if (dispatchableRows().length === 0) {
+        <ff-empty-state
+          title="No dispatchable allocations ready"
+          description="Allocate eligible inventory to open remaining quantities first, or check if this order is already fulfilled."
+        >
+        </ff-empty-state>
+        <div style="margin-top: 0.75rem;">
+          <a routerLink="/allocation" [queryParams]="{ orderId: d.order.id }" class="ff-btn ff-btn-primary ff-btn-sm">
+            Allocate Stock for {{ d.order.id }}
+          </a>
+        </div>
+      } @else {
+        <form [formGroup]="dispatchForm" (ngSubmit)="submitShipment()">
+          <div class="ff-table-wrap">
+            <table class="ff-table">
+              <thead>
+                <tr>
+                  <th>Line</th>
+                  <th>Product</th>
+                  <th>Commitment Source</th>
+                  <th>Batch / Allocation</th>
+                  <th class="num">Ready to Dispatch</th>
+                  <th class="num">Ship Qty</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of dispatchableRows(); track row.key) {
+                  <tr>
+                    <td class="ff-mono">{{ row.orderItemId }}</td>
+                    <td>
+                      {{ getProductName(row.productId) }}
+                      @if (row.substitutionId) {
+                        <span class="ff-mono ff-muted">({{ row.substitutionId }})</span>
+                      }
+                    </td>
+                    <td>
+                      @if (row.source === 'LEGACY_ALLOCATION') {
+                        <ff-status-badge
+                          status="LEGACY_ALLOCATION"
+                          label="Legacy allocation — batch provenance unknown"
+                        />
+                      } @else {
+                        <ff-status-badge status="LEDGER_ALLOCATION" tone="info" label="Ledger Allocation" />
+                      }
+                    </td>
+                    <td class="ff-mono">{{ row.batchId ?? 'null' }} / {{ row.allocationId ?? 'null' }}</td>
+                    <td class="num"><strong>{{ row.maxQty }}</strong></td>
+                    <td class="num">
+                      <input
+                        type="number"
+                        min="0"
+                        [max]="row.maxQty"
+                        class="ff-input ff-qty-input"
+                        [formControlName]="row.key"
+                        [attr.aria-label]="'Dispatch quantity for ' + row.label"
+                        placeholder="0"
+                      />
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <div class="ff-dispatch-bar">
+            <div>
+              @for (err of shipmentValidation().errors; track err) {
+                <div class="ff-field-error">{{ err }}</div>
+              }
+            </div>
+            <div class="ff-actions-row">
+              @if (pendingRetryOperationId() && store.mutation().phase === 'error') {
+                <button
+                  type="submit"
+                  class="ff-btn ff-btn-warning"
+                  [disabled]="!shipmentValidation().valid || store.mutation().phase === 'pending'"
+                >
+                  Retry Shipment Safely (Same Operation ID)
+                </button>
+              } @else {
+                <button
+                  type="submit"
+                  class="ff-btn ff-btn-primary"
+                  [disabled]="!shipmentValidation().valid || store.mutation().phase === 'pending'"
+                >
+                  {{ store.mutation().phase === 'pending' ? 'Dispatching…' : 'Dispatch Shipment' }}
+                </button>
+              }
+            </div>
+          </div>
+        </form>
+      }
+    </section>
+
+    <section class="ff-card">
+      <div class="ff-card-header">
+        <h2 class="ff-card-title">Shipment History ({{ d.fulfillments.length }})</h2>
+      </div>
+      @if (d.fulfillments.length === 0) {
+        <ff-empty-state title="No shipments yet" description="Dispatched shipments will appear here with full source and batch traceability." />
+      } @else {
+        <div class="ff-history-list">
+          @for (ful of d.fulfillments; track ful.id) {
+            <article class="ff-history-card">
+              <div class="ff-history-card__head">
+                <div>
+                  <strong>Shipment #{{ ful.shipmentNo }}</strong>
+                  <span class="ff-mono ff-muted"> · {{ ful.id }}</span>
+                </div>
+                <div class="ff-actions-row">
+                  <span class="ff-mono ff-muted">{{ ful.dispatchedAt }}</span>
+                  <ff-status-badge [status]="ful.status" />
+                </div>
+              </div>
+              <div class="ff-table-wrap">
+                <table class="ff-table">
+                  <thead>
+                    <tr>
+                      <th>Line</th>
+                      <th>Product</th>
+                      <th class="num">Qty</th>
+                      <th>Source</th>
+                      <th>Batch / Allocation</th>
+                      <th>Substitution</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (fi of ful.items; track $index) {
+                      @let src = getFulfillmentSource(fi);
+                      <tr>
+                        <td class="ff-mono">{{ fi.orderItemId }}</td>
+                        <td>{{ getProductName(fi.productId) }}</td>
+                        <td class="num"><strong>{{ fi.qty }}</strong></td>
+                        <td>
+                          @if (src === 'LEGACY_ALLOCATION') {
+                            <ff-status-badge
+                              status="LEGACY_ALLOCATION"
+                              label="Legacy allocation — batch provenance unknown"
+                            />
+                          } @else {
+                            <ff-status-badge status="LEDGER_ALLOCATION" tone="info" label="Ledger Allocation" />
+                          }
+                        </td>
+                        <td class="ff-mono">{{ fi.batchId ?? 'null' }} / {{ fi.allocationId ?? 'null' }}</td>
+                        <td class="ff-mono">{{ fi.substitutionId ?? '—' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
+</div>

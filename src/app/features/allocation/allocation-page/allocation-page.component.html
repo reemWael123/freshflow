@@ -1,0 +1,296 @@
+<div class="ff-page">
+  <header class="ff-page-header">
+    <div>
+      <h1 class="ff-page-title">Allocation Workbench</h1>
+      <p class="ff-page-subtitle">
+        Inspect batch shelf-life eligibility at requested delivery date and allocate atomically across one or multiple eligible batches.
+        FEFO ranks are advisory only.
+      </p>
+    </div>
+    @if (selectedOrderDetails(); as d) {
+      <div class="ff-actions-row">
+        <a [routerLink]="['/orders', d.order.id]" class="ff-btn">Back to Order {{ d.order.id }}</a>
+        <a routerLink="/fulfillment" [queryParams]="{ orderId: d.order.id }" class="ff-btn ff-btn-primary">
+          Proceed to Dispatch
+        </a>
+      </div>
+    }
+  </header>
+
+  <section class="ff-card">
+    <div class="ff-filter-bar">
+      <div class="ff-field ff-field-grow">
+        <label for="alloc-order">Select Order</label>
+        <select
+          id="alloc-order"
+          class="ff-select"
+          [value]="selectedOrderId()"
+          (change)="onSelectOrder($any($event.target).value)"
+        >
+          @for (order of candidateOrders(); track order.id) {
+            <option [value]="order.id">
+              {{ order.id }} — {{ store.customerById().get(order.customerId)?.name }}
+              ({{ order.status.replace('_', ' ') }} · Deliv {{ order.requestedDeliveryDate }})
+            </option>
+          }
+        </select>
+      </div>
+    </div>
+  </section>
+
+  @if (selectedOrderDetails(); as d) {
+    @if (!isOrderAllocatable()) {
+      <ff-alert-banner
+        tone="warning"
+        [title]="'Order ' + d.order.id + ' Must Be Approved Before Allocation'"
+        [message]="'Current status is ' + d.order.status + '. Complete commercial review on the Order Detail page before committing stock.'"
+        [actionLabel]="'Open ' + d.order.id + ' Review'"
+        (action)="openOrderReview(d.order.id)"
+      />
+    }
+
+    <section class="ff-card">
+      <div class="ff-card-header">
+        <div>
+          <h2 class="ff-card-title">
+            {{ d.order.id }} — {{ d.customer.name }}
+          </h2>
+          <p class="ff-muted">
+            Requested Delivery: <strong>{{ d.order.requestedDeliveryDate }}</strong> ·
+            Customer Min Remaining Shelf Life: <strong>{{ d.customer.minimumRemainingShelfLifeDays }} day(s)</strong> ·
+            Business Date: <strong>{{ clock.todayDate() }}</strong>
+          </p>
+        </div>
+        <ff-status-badge [status]="d.order.status" />
+      </div>
+
+      <div class="ff-line-tabs">
+        @for (lp of d.lineProgress; track lp.orderItemId) {
+          <button
+            type="button"
+            class="ff-line-pill"
+            [class.active]="selectedLineProgress()?.orderItemId === lp.orderItemId"
+            (click)="onSelectLine(lp.orderItemId)"
+          >
+            <span class="ff-mono">{{ lp.orderItemId }}</span>
+            <strong>{{ getProductName(lp.effectiveProductId) }}</strong>
+            <span class="ff-muted">
+              Unalloc: {{ lp.unallocatedRemainingQty }} / Req: {{ lp.requestedQty }}
+            </span>
+          </button>
+        }
+      </div>
+    </section>
+
+    @if (selectedLineProgress(); as lp) {
+      <section class="ff-card">
+        <div class="ff-card-header">
+          <div>
+            <h2 class="ff-card-title">
+              Line {{ lp.orderItemId }}: {{ getProductName(lp.effectiveProductId) }}
+              @if (lp.activeSubstitutionId) {
+                <span class="ff-muted">
+                  (Approved Substitution {{ lp.activeSubstitutionId }} for {{ getProductName(lp.requestedProductId) }})
+                </span>
+              }
+            </h2>
+            <p class="ff-muted">
+              Original Requested: <strong>{{ lp.requestedQty }}</strong>
+              @if (lp.effectiveTargetQty !== lp.requestedQty) {
+                · Approved Sub Target: <strong>{{ lp.effectiveTargetQty }}</strong>
+              }
+              · Fulfilled: {{ lp.fulfilledQty }} ·
+              Remaining: {{ lp.remainingQty }} · Ledger Allocated: {{ lp.ledgerAllocatedQty }} ·
+              Legacy Allocated: {{ lp.legacyAllocatedQty }} ·
+              <strong>Unallocated Cap: {{ lp.unallocatedRemainingQty }}</strong>
+            </p>
+          </div>
+          <div class="ff-actions-row">
+            <button
+              type="button"
+              class="ff-btn ff-btn-sm"
+              [disabled]="!isOrderAllocatable() || lp.unallocatedRemainingQty <= 0"
+              (click)="applyAdvisoryFefoSuggestion()"
+            >
+              Fill Advisory FEFO Plan
+            </button>
+            <button type="button" class="ff-btn ff-btn-sm" (click)="clearBatchInputs()">
+              Clear Inputs
+            </button>
+          </div>
+        </div>
+
+        @if (lp.hasLegacyUnknownProvenance) {
+          <ff-alert-banner
+            tone="warning"
+            title="Legacy Pre-Seeded Allocation Covers Line"
+            message="This pre-seeded ALLOCATED line already has historical commitments with unknown batch provenance. Overlapping ledger allocations are rejected."
+          />
+        }
+
+        @if (lp.isOverFulfilled || lp.hasIntegrityIssues) {
+          <ff-alert-banner
+            tone="danger"
+            title="Line Integrity / Over-Fulfillment Block"
+            message="Allocation is blocked until this line's integrity issue or over-fulfillment is resolved."
+          />
+        }
+
+        @if (totalEligibleStock() < lp.unallocatedRemainingQty && lp.unallocatedRemainingQty > 0) {
+          <ff-alert-banner
+            tone="warning"
+            title="Insufficient Total Eligible Stock"
+            [message]="'Only ' + totalEligibleStock() + ' eligible unit(s) available vs ' + lp.unallocatedRemainingQty + ' needed. You can perform a partial allocation or propose a substitution.'"
+          />
+        }
+
+        <form [formGroup]="batchQtyForm" (ngSubmit)="submitAllocationPlan()">
+          <div class="ff-table-wrap">
+            <table class="ff-table">
+              <thead>
+                <tr>
+                  <th>Batch</th>
+                  <th>Warehouse</th>
+                  <th>Expiry / Shelf Life at Delivery</th>
+                  <th class="num">Received</th>
+                  <th class="num">Allocated</th>
+                  <th class="num">Available</th>
+                  <th>Eligibility &amp; Advisory FEFO</th>
+                  <th>Ver.</th>
+                  <th class="num">Allocate Qty</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (ev of evaluatedBatches(); track ev.batch.id) {
+                  <tr [class.ff-row-danger]="!ev.eligible">
+                    <td class="ff-mono"><strong>{{ ev.batch.id }}</strong></td>
+                    <td>{{ getWarehouseName(ev.batch.warehouseId) }}</td>
+                    <td>
+                      <div class="ff-mono">{{ ev.batch.expiryDate }}</div>
+                      <div class="ff-muted">
+                        At delivery ({{ ev.requestedDeliveryDate }}):
+                        <strong>{{ ev.remainingDaysAtDelivery }}d</strong> (min {{ ev.requiredMinShelfLifeDays }}d)
+                      </div>
+                    </td>
+                    <td class="num">{{ ev.metrics.receivedQty }}</td>
+                    <td class="num">{{ ev.metrics.allocatedQty }}</td>
+                    <td class="num">
+                      <strong>{{ ev.metrics.availableQty }}</strong> {{ getProductUnit(ev.batch.productId) }}
+                    </td>
+                    <td>
+                      @if (ev.eligible) {
+                        <div class="ff-actions-row">
+                          <ff-status-badge status="ELIGIBLE" />
+                          @if (ev.fefoRank) {
+                            <span class="ff-fefo-tag" title="Advisory First-Expired-First-Out suggestion">
+                              FEFO #{{ ev.fefoRank }} (Advisory)
+                            </span>
+                          }
+                        </div>
+                      } @else {
+                        <ff-status-badge status="INELIGIBLE" />
+                        @for (reason of ev.reasons; track reason.code) {
+                          <div class="ff-field-error">{{ reason.message }}</div>
+                        }
+                      }
+                    </td>
+                    <td class="ff-mono">v{{ ev.batch.version }}</td>
+                    <td class="num">
+                      <input
+                        type="number"
+                        min="0"
+                        [max]="ev.metrics.availableQty"
+                        class="ff-input ff-qty-input"
+                        [formControlName]="ev.batch.id"
+                        [attr.aria-label]="'Allocate quantity from batch ' + ev.batch.id"
+                        placeholder="0"
+                      />
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <div class="ff-plan-bar">
+            <div class="ff-plan-summary">
+              <div>
+                Planned Total: <strong>{{ plannedTotalQty() }}</strong> /
+                Remaining Unallocated Cap: <strong>{{ lp.unallocatedRemainingQty }}</strong>
+                <span class="ff-muted">· {{ planValidation().outcomeLabel }}</span>
+              </div>
+              @for (err of planValidation().errors; track err) {
+                <div class="ff-field-error">{{ err }}</div>
+              }
+            </div>
+            <div class="ff-actions-row">
+              @if (pendingRetryOperationId() && store.mutation().phase === 'error') {
+                <button
+                  type="submit"
+                  class="ff-btn ff-btn-warning"
+                  [disabled]="!isOrderAllocatable() || !planValidation().valid || store.mutation().phase === 'pending'"
+                >
+                  Retry Safely (Same Operation ID)
+                </button>
+              } @else {
+                <button
+                  type="submit"
+                  class="ff-btn ff-btn-primary"
+                  [disabled]="!isOrderAllocatable() || !planValidation().valid || store.mutation().phase === 'pending'"
+                >
+                  {{ store.mutation().phase === 'pending' ? 'Committing Allocation…' : 'Commit Allocation Plan' }}
+                </button>
+              }
+            </div>
+          </div>
+        </form>
+      </section>
+
+      @if (lineAllocations().length > 0) {
+        <section class="ff-card">
+          <div class="ff-card-header">
+            <h2 class="ff-card-title">Existing Ledger Allocations for Line {{ lp.orderItemId }}</h2>
+          </div>
+          <div class="ff-table-wrap">
+            <table class="ff-table">
+              <thead>
+                <tr>
+                  <th>Allocation ID</th>
+                  <th>Batch</th>
+                  <th class="num">Allocated Qty</th>
+                  <th class="num">Releasable Qty</th>
+                  <th>Operation ID</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (alloc of lineAllocations(); track alloc.id) {
+                  @let rel = getReleasableQty(alloc);
+                  <tr>
+                    <td class="ff-mono">{{ alloc.id }}</td>
+                    <td class="ff-mono">{{ alloc.batchId }}</td>
+                    <td class="num">{{ alloc.quantity }}</td>
+                    <td class="num"><strong>{{ rel }}</strong></td>
+                    <td class="ff-mono ff-muted">{{ alloc.operationId }}</td>
+                    <td>
+                      <button
+                        type="button"
+                        class="ff-btn ff-btn-sm"
+                        [disabled]="rel <= 0 || store.mutation().phase === 'pending'"
+                        (click)="releaseAllocation(alloc)"
+                      >
+                        Release ({{ rel }})
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    }
+  } @else {
+    <ff-empty-state title="No order selected" description="Select an order above to begin inventory allocation." />
+  }
+</div>

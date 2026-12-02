@@ -1,0 +1,30 @@
+<div
+  class="ff-alert"
+  [class]="'ff-alert ff-alert--' + tone()"
+  [attr.role]="tone() === 'danger' || tone() === 'conflict' ? 'alert' : 'status'"
+>
+  <div class="ff-alert__body">
+    <div class="ff-alert__title">{{ title() }}</div>
+    @if (message()) {
+      <p class="ff-alert__message">{{ message() }}</p>
+    }
+    <ng-content />
+  </div>
+  <div class="ff-alert__actions">
+    @if (actionLabel()) {
+      <button type="button" class="ff-btn ff-btn-sm" (click)="action.emit()">
+        {{ actionLabel() }}
+      </button>
+    }
+    @if (dismissible()) {
+      <button
+        type="button"
+        class="ff-alert__close"
+        aria-label="Dismiss notification"
+        (click)="dismissed.emit()"
+      >
+        ×
+      </button>
+    }
+  </div>
+</div>

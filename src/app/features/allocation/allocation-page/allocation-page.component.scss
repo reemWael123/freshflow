@@ -1,0 +1,57 @@
+.ff-field-grow {
+  flex: 1 1 320px;
+}
+
+.ff-line-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.ff-line-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.12rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: var(--ff-radius-sm);
+  border: 1px solid var(--ff-border);
+  background: var(--ff-surface-subtle);
+  cursor: pointer;
+
+  &.active {
+    border-color: var(--ff-brand);
+    background: var(--ff-brand-soft);
+  }
+}
+
+.ff-fefo-tag {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ff-info);
+  background: var(--ff-info-bg);
+  padding: 0.14rem 0.45rem;
+  border-radius: 4px;
+}
+
+.ff-qty-input {
+  width: 92px;
+  text-align: right;
+}
+
+.ff-plan-bar {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--ff-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.ff-plan-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}

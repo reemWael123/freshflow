@@ -1,0 +1,39 @@
+.ff-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.5rem;
+  padding: 2.25rem 1.25rem;
+  border: 1px dashed var(--ff-border-strong);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-surface-subtle);
+
+  &__title {
+    font-size: 0.98rem;
+    font-weight: 650;
+    color: var(--ff-text);
+  }
+
+  &__desc {
+    max-width: 460px;
+    font-size: 0.85rem;
+    color: var(--ff-text-secondary);
+  }
+}
+
+.ff-spinner {
+  width: 24px;
+  height: 24px;
+  border: 3px solid var(--ff-border);
+  border-top-color: var(--ff-brand);
+  border-radius: 50%;
+  animation: ff-spin 0.75s linear infinite;
+}
+
+@keyframes ff-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

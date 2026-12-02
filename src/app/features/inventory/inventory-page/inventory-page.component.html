@@ -1,0 +1,317 @@
+<div class="ff-page">
+  <header class="ff-page-header">
+    <div>
+      <h1 class="ff-page-title">Inventory Workspace</h1>
+      <p class="ff-page-subtitle">
+        Product and batch-level stock accounting: <code>availableQty = receivedQty - allocatedQty - dispatchedQty</code>.
+        Expiry warnings are evaluated against business date <strong>{{ clock.todayDate() }}</strong>.
+      </p>
+    </div>
+    <div class="ff-actions-row">
+      <a routerLink="/allocation" class="ff-btn ff-btn-primary">Open Allocation Workbench</a>
+    </div>
+  </header>
+
+  <section class="ff-card">
+    <div class="ff-card-header">
+      <h2 class="ff-card-title">Product Availability Summary ({{ productRollups().length }} products)</h2>
+      <span class="ff-muted">Click a product to filter its batches</span>
+    </div>
+    <div class="ff-product-strip">
+      @for (p of productRollups(); track p.productId) {
+        <button
+          type="button"
+          class="ff-product-chip"
+          [class.active]="filterForm.controls.productId.value === p.productId"
+          (click)="filterForm.controls.productId.setValue(filterForm.controls.productId.value === p.productId ? '' : p.productId)"
+        >
+          <span class="ff-product-chip__name">{{ p.name }}</span>
+          <span class="ff-product-chip__qty ff-num">{{ p.available }} {{ p.unit }} avail</span>
+          <span class="ff-muted">{{ p.allocated }} alloc · {{ p.dispatched }} disp</span>
+        </button>
+      }
+    </div>
+  </section>
+
+  <section class="ff-card">
+    <form [formGroup]="filterForm" class="ff-filter-bar" aria-label="Inventory filters">
+      <div class="ff-field ff-field-grow">
+        <label for="inv-search">Search Batch / Product / Warehouse</label>
+        <input
+          id="inv-search"
+          type="search"
+          class="ff-input"
+          formControlName="search"
+          placeholder="e.g. B-001, Tomatoes, Cairo Central…"
+        />
+      </div>
+
+      <div class="ff-field">
+        <label for="inv-product">Product</label>
+        <select id="inv-product" class="ff-select" formControlName="productId">
+          <option value="">All Products</option>
+          @for (prod of store.products(); track prod.id) {
+            <option [value]="prod.id">{{ prod.name }} ({{ prod.id }})</option>
+          }
+        </select>
+      </div>
+
+      <div class="ff-field">
+        <label for="inv-status">Batch Status</label>
+        <select id="inv-status" class="ff-select" formControlName="status">
+          <option value="ALL">All Statuses</option>
+          <option value="AVAILABLE">Available</option>
+          <option value="QUARANTINED">Quarantined</option>
+          <option value="EXPIRED">Expired</option>
+          <option value="DEPLETED">Depleted</option>
+        </select>
+      </div>
+
+      <div class="ff-field">
+        <label for="inv-expiry">Expiry Window</label>
+        <select id="inv-expiry" class="ff-select" formControlName="expiry">
+          <option value="ALL">All Dates</option>
+          <option value="EXPIRING">Expiring ≤5d / Expired</option>
+          <option value="CRITICAL">Critical ≤2d / Expired</option>
+          <option value="OK">Healthy (&gt;5d)</option>
+        </select>
+      </div>
+
+      <div class="ff-field">
+        <label for="inv-avail">Availability</label>
+        <select id="inv-avail" class="ff-select" formControlName="availability">
+          <option value="ALL">All Stock Levels</option>
+          <option value="AVAILABLE_ONLY">Available &gt; 0</option>
+          <option value="LOW_STOCK">Low Stock (1–20)</option>
+          <option value="ZERO">Zero Available</option>
+        </select>
+      </div>
+
+      <button type="button" class="ff-btn" (click)="resetFilters()">Reset</button>
+    </form>
+  </section>
+
+  @if (selectedBatch(); as sel) {
+    <section class="ff-card ff-inspector" aria-label="Selected batch details">
+      <div class="ff-card-header">
+        <div>
+          <h2 class="ff-card-title">
+            Batch Inspector: <span class="ff-mono">{{ sel.batch.id }}</span> — {{ sel.product?.name }}
+          </h2>
+          <p class="ff-muted">
+            Warehouse: {{ sel.warehouse?.name }} ({{ sel.batch.warehouseId }}) · Supplier: {{ sel.supplier?.name }} ·
+            Received {{ sel.batch.receivedDate }} · Version <span class="ff-mono">v{{ sel.batch.version }}</span>
+          </p>
+        </div>
+        <div class="ff-actions-row">
+          <button
+            type="button"
+            class="ff-btn ff-btn-warning ff-btn-sm"
+            [disabled]="
+              sel.batch.status !== 'AVAILABLE' ||
+              sel.expiryAsOf.alertLevel === 'EXPIRED' ||
+              !sel.metrics.isInvariantValid ||
+              sel.metrics.availableQty < 1
+            "
+            (click)="simulateConcurrentOnSelected()"
+          >
+            Simulate Concurrent Alloc (-10)
+          </button>
+          <button type="button" class="ff-btn ff-btn-sm" (click)="selectedBatchId.set(null)">Close</button>
+        </div>
+      </div>
+
+      @if (!sel.metrics.isInvariantValid) {
+        <ff-alert-banner
+          tone="danger"
+          title="Inventory Invariant Violation"
+          [message]="sel.metrics.invariantViolation"
+        />
+      }
+
+      <div class="ff-kv-grid">
+        <div class="ff-kv">
+          <div class="ff-kv-label">Received Qty (Immutable)</div>
+          <div class="ff-kv-value">{{ sel.metrics.receivedQty }} {{ sel.product?.unit }}</div>
+        </div>
+        <div class="ff-kv">
+          <div class="ff-kv-label">Allocated (Un-dispatched)</div>
+          <div class="ff-kv-value warning">{{ sel.metrics.allocatedQty }} {{ sel.product?.unit }}</div>
+        </div>
+        <div class="ff-kv">
+          <div class="ff-kv-label">Dispatched (Permanent)</div>
+          <div class="ff-kv-value">{{ sel.metrics.dispatchedQty }} {{ sel.product?.unit }}</div>
+        </div>
+        <div class="ff-kv">
+          <div class="ff-kv-label">Available = Rec − Alloc − Disp</div>
+          <div class="ff-kv-value success">{{ sel.metrics.availableQty }} {{ sel.product?.unit }}</div>
+        </div>
+        <div class="ff-kv">
+          <div class="ff-kv-label">Expiry ({{ clock.todayDate() }})</div>
+          <div class="ff-kv-value">{{ sel.batch.expiryDate }}</div>
+          <div class="ff-muted">{{ sel.expiryAsOf.label }}</div>
+        </div>
+      </div>
+
+      <div class="ff-inspector__allocs">
+        <h3>Ledger Allocations on {{ sel.batch.id }} ({{ sel.activeAllocations.length }})</h3>
+        @if (sel.activeAllocations.length === 0) {
+          <p class="ff-muted">
+            No newly recorded ledger allocations on this batch.
+            @if (sel.metrics.allocatedQty > 0) {
+              The {{ sel.metrics.allocatedQty }} allocated unit(s) represent pre-seeded warehouse commitments.
+            }
+          </p>
+        } @else {
+          <div class="ff-table-wrap">
+            <table class="ff-table">
+              <thead>
+                <tr>
+                  <th>Allocation ID</th>
+                  <th>Order / Line</th>
+                  <th class="num">Allocated</th>
+                  <th class="num">Releasable</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (alloc of sel.activeAllocations; track alloc.id) {
+                  @let rel = getReleasableQty(alloc);
+                  <tr>
+                    <td class="ff-mono">{{ alloc.id }}</td>
+                    <td>
+                      <a [routerLink]="['/orders', alloc.orderId]">{{ alloc.orderId }}</a> /
+                      <span class="ff-mono">{{ alloc.orderItemId }}</span>
+                    </td>
+                    <td class="num">{{ alloc.quantity }}</td>
+                    <td class="num"><strong>{{ rel }}</strong></td>
+                    <td>
+                      <button
+                        type="button"
+                        class="ff-btn ff-btn-sm"
+                        [disabled]="rel <= 0 || store.mutation().phase === 'pending'"
+                        (click)="releaseAllocation(alloc, sel.batch.version)"
+                      >
+                        Release ({{ rel }})
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <section class="ff-card">
+    <div class="ff-card-header">
+      <h2 class="ff-card-title">Inventory Batches ({{ filteredBatches().length }})</h2>
+    </div>
+
+    @if (pagedBatches().length === 0) {
+      <ff-empty-state
+        title="No batches match filters"
+        description="Reset your filters to view all perishable batches."
+        actionLabel="Reset Filters"
+        (action)="resetFilters()"
+      />
+    } @else {
+      <div class="ff-table-wrap">
+        <table class="ff-table">
+          <thead>
+            <tr>
+              <th>
+                <button type="button" class="ff-sort-btn" (click)="toggleSort('id')">
+                  Batch {{ sortField() === 'id' ? (sortDir() === 'asc' ? '▲' : '▼') : '' }}
+                </button>
+              </th>
+              <th>Product</th>
+              <th>Warehouse</th>
+              <th class="num">
+                <button type="button" class="ff-sort-btn" (click)="toggleSort('receivedQty')">
+                  Received {{ sortField() === 'receivedQty' ? (sortDir() === 'asc' ? '▲' : '▼') : '' }}
+                </button>
+              </th>
+              <th class="num">
+                <button type="button" class="ff-sort-btn" (click)="toggleSort('allocatedQty')">
+                  Allocated {{ sortField() === 'allocatedQty' ? (sortDir() === 'asc' ? '▲' : '▼') : '' }}
+                </button>
+              </th>
+              <th class="num">Dispatched</th>
+              <th class="num">
+                <button type="button" class="ff-sort-btn" (click)="toggleSort('availableQty')">
+                  Available {{ sortField() === 'availableQty' ? (sortDir() === 'asc' ? '▲' : '▼') : '' }}
+                </button>
+              </th>
+              <th>
+                <button type="button" class="ff-sort-btn" (click)="toggleSort('expiryDate')">
+                  Expiry {{ sortField() === 'expiryDate' ? (sortDir() === 'asc' ? '▲' : '▼') : '' }}
+                </button>
+              </th>
+              <th>Status</th>
+              <th>Ver.</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of pagedBatches(); track entry.batch.id) {
+              <tr
+                [class.ff-row-danger]="!entry.metrics.isInvariantValid || entry.expiryAsOf.alertLevel === 'EXPIRED' || entry.expiryAsOf.alertLevel === 'CRITICAL'"
+                [class.ff-row-warning]="entry.expiryAsOf.alertLevel === 'WARNING'"
+              >
+                <td class="ff-mono"><strong>{{ entry.batch.id }}</strong></td>
+                <td>
+                  {{ entry.product?.name ?? entry.batch.productId }}
+                  <div class="ff-mono ff-muted">{{ entry.product?.sku }}</div>
+                </td>
+                <td>{{ entry.warehouse?.name ?? entry.batch.warehouseId }}</td>
+                <td class="num">{{ entry.metrics.receivedQty }}</td>
+                <td class="num">{{ entry.metrics.allocatedQty }}</td>
+                <td class="num">{{ entry.metrics.dispatchedQty }}</td>
+                <td class="num">
+                  @if (entry.metrics.isInvariantValid) {
+                    <strong>{{ entry.metrics.availableQty }}</strong> {{ entry.product?.unit }}
+                  } @else {
+                    <ff-status-badge status="DATA_INTEGRITY_ERROR" label="Invalid" />
+                  }
+                </td>
+                <td>
+                  <div class="ff-mono">{{ entry.batch.expiryDate }}</div>
+                  <ff-status-badge [status]="entry.expiryAsOf.alertLevel" [label]="entry.expiryAsOf.label" />
+                </td>
+                <td><ff-status-badge [status]="entry.batch.status" /></td>
+                <td class="ff-mono">v{{ entry.batch.version }}</td>
+                <td>
+                  <button type="button" class="ff-btn ff-btn-sm" (click)="selectBatch(entry.batch.id)">
+                    Inspect
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ff-pagination">
+        <span>
+          Page {{ page() }} of {{ totalPages() }} · Showing {{ pagedBatches().length }} of {{ filteredBatches().length }} batches
+        </span>
+        <div class="ff-pagination-actions">
+          <button type="button" class="ff-btn ff-btn-sm" [disabled]="page() <= 1" (click)="page.set(page() - 1)">
+            Previous
+          </button>
+          <button
+            type="button"
+            class="ff-btn ff-btn-sm"
+            [disabled]="page() >= totalPages()"
+            (click)="page.set(page() + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+</div>

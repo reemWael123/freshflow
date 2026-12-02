@@ -1,0 +1,546 @@
+@if (details(); as d) {
+  <div class="ff-page">
+    <header class="ff-page-header">
+      <div>
+        <div class="ff-order-title-row">
+          <h1 class="ff-page-title">{{ d.order.id }}</h1>
+          <ff-status-badge [status]="d.order.status" />
+          <span class="ff-mono ff-muted">v{{ d.order.version }}</span>
+        </div>
+        <p class="ff-page-subtitle">
+          Customer: <a [routerLink]="['/customers', d.customer.id]"><strong>{{ d.customer.name }}</strong></a>
+          ({{ d.customer.id }}) · Delivery: <strong>{{ d.order.requestedDeliveryDate }}</strong> · Created:
+          <span class="ff-mono">{{ d.order.createdAt }}</span>
+        </p>
+      </div>
+
+      <div class="ff-actions-row">
+        @if (d.order.status === 'PENDING_REVIEW') {
+          <button
+            type="button"
+            class="ff-btn ff-btn-primary"
+            [disabled]="!canApproveOrder()"
+            (click)="approveOrder()"
+          >
+            Approve Order
+          </button>
+        }
+        @if (d.order.status === 'ON_HOLD') {
+          <button
+            type="button"
+            class="ff-btn ff-btn-warning"
+            [disabled]="!canReleaseOrderHold()"
+            (click)="releaseHold()"
+          >
+            Release Order Hold
+          </button>
+        }
+        @if (canPlaceOnHold()) {
+          <button type="button" class="ff-btn ff-btn-danger" (click)="placeOnHold()">
+            Place On Hold
+          </button>
+        }
+        <a routerLink="/allocation" [queryParams]="{ orderId: d.order.id }" class="ff-btn">
+          Allocate Stock
+        </a>
+        <a routerLink="/fulfillment" [queryParams]="{ orderId: d.order.id }" class="ff-btn">
+          Create Shipment
+        </a>
+      </div>
+    </header>
+
+    <!-- Distinct Commercial Blockers & Warnings -->
+    @for (blocker of d.creditExposure.blockers; track blocker.code) {
+      <ff-alert-banner
+        tone="danger"
+        [title]="'Commercial Blocker: ' + blocker.code"
+        [message]="blocker.message"
+      />
+    }
+    @for (warning of d.creditExposure.warnings; track warning.code) {
+      <ff-alert-banner
+        tone="warning"
+        [title]="'Commercial Warning: ' + warning.code"
+        [message]="warning.message"
+      />
+    }
+    @if (hasAnyIntegrityIssues()) {
+      <ff-alert-banner
+        tone="danger"
+        title="Line Integrity or Over-Fulfillment Detected"
+        message="One or more lines have over-fulfillment or integrity issues. Further allocation, dispatch, and automatic completion are blocked until resolved."
+      />
+    }
+
+    <!-- Customer & Commercial Credit Context -->
+    <section class="ff-card">
+      <div class="ff-card-header">
+        <h2 class="ff-card-title">Customer &amp; Commercial Context</h2>
+        <div class="ff-actions-row">
+          <ff-status-badge [status]="d.customer.status" />
+          @if (d.creditExposure.isAccountOnHold) {
+            <ff-status-badge status="ACCOUNT_ON_HOLD" />
+          }
+          @if (d.creditExposure.isCreditLimitExceeded) {
+            <ff-status-badge status="CREDIT_BLOCK" />
+          }
+          @if (d.creditExposure.isOrderOnHold) {
+            <ff-status-badge status="ORDER_ON_HOLD" />
+          }
+          <a [routerLink]="['/customers', d.customer.id]" class="ff-btn ff-btn-sm">Customer Profile</a>
+        </div>
+      </div>
+
+      <div class="ff-kv-grid">
+        <div class="ff-kv">
+          <div class="ff-kv-label">Credit Limit</div>
+          <div class="ff-kv-value">{{ d.creditExposure.creditLimit | egpCurrency }}</div>
+        </div>
+        <div class="ff-kv">
+          <div class="ff-kv-label">Outstanding Balance</div>
+          <div class="ff-kv-value">{{ d.creditExposure.outstandingBalance | egpCurrency }}</div>
+        </div>
+        <div class="ff-kv">
+          <div class="ff-kv-label">Current Order Reservation</div>
+          <div class="ff-kv-value">{{ d.creditExposure.currentOrderReservation | egpCurrency }}</div>
+          <div class="ff-muted">Line subtotal: {{ d.lineSubtotal | egpCurrency }}</div>
+        </div>
+        <div class="ff-kv">
+          <div class="ff-kv-label">Other Open Reservations</div>
+          <div class="ff-kv-value">{{ d.creditExposure.otherOpenReservations | egpCurrency }}</div>
+        </div>
+        <div class="ff-kv">
+          <div class="ff-kv-label">Total Projected Exposure</div>
+          <div
+            class="ff-kv-value"
+            [class.danger]="d.creditExposure.isCreditLimitExceeded"
+            [class.warning]="!d.creditExposure.isCreditLimitExceeded && d.creditExposure.utilizationPercent >= 85"
+          >
+            {{ d.creditExposure.totalProjectedExposure | egpCurrency }}
+            ({{ d.creditExposure.utilizationPercent }}%)
+          </div>
+        </div>
+        <div class="ff-kv">
+          <div class="ff-kv-label">Remaining Credit</div>
+          <div
+            class="ff-kv-value"
+            [class.danger]="d.creditExposure.remainingCredit < 0"
+            [class.success]="d.creditExposure.remainingCredit > 0"
+          >
+            {{ d.creditExposure.remainingCredit | egpCurrency }}
+          </div>
+        </div>
+        <div class="ff-kv">
+          <div class="ff-kv-label">Min Remaining Shelf Life</div>
+          <div class="ff-kv-value">{{ d.customer.minimumRemainingShelfLifeDays }} days at delivery</div>
+        </div>
+        <div class="ff-kv">
+          <div class="ff-kv-label">Payment Terms &amp; Stacking</div>
+          <div class="ff-kv-value">{{ d.customer.paymentTermsDays }}d</div>
+          <div class="ff-muted">
+            Promo stacking: {{ d.customer.allowContractPromotionStacking ? 'Allowed' : 'Disabled' }}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Workspace Tabs -->
+    <section class="ff-card">
+      <div class="ff-tabs" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          class="ff-tab"
+          [class.active]="activeTab() === 'lines'"
+          [attr.aria-selected]="activeTab() === 'lines'"
+          (click)="activeTab.set('lines')"
+        >
+          Line Items &amp; Pricing ({{ d.order.items.length }})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="ff-tab"
+          [class.active]="activeTab() === 'allocation'"
+          [attr.aria-selected]="activeTab() === 'allocation'"
+          (click)="activeTab.set('allocation')"
+        >
+          Allocations ({{ d.allocations.length }})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="ff-tab"
+          [class.active]="activeTab() === 'fulfillment'"
+          [attr.aria-selected]="activeTab() === 'fulfillment'"
+          (click)="activeTab.set('fulfillment')"
+        >
+          Fulfillment History ({{ d.fulfillments.length }})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="ff-tab"
+          [class.active]="activeTab() === 'substitutions'"
+          [attr.aria-selected]="activeTab() === 'substitutions'"
+          (click)="activeTab.set('substitutions')"
+        >
+          Substitutions ({{ d.substitutions.length }})
+        </button>
+      </div>
+
+      <div class="ff-tab-panel">
+        @if (activeTab() === 'lines') {
+          <div class="ff-table-wrap">
+            <table class="ff-table">
+              <thead>
+                <tr>
+                  <th>Line</th>
+                  <th>Requested Product</th>
+                  <th class="num">Requested Qty</th>
+                  <th class="num">Snapshot Price</th>
+                  <th class="num">Live Price (vs Snapshot)</th>
+                  <th class="num">Fulfilled</th>
+                  <th class="num">Remaining</th>
+                  <th class="num">Allocated (Ledger / Legacy)</th>
+                  <th>Status &amp; Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (lp of d.lineProgress; track lp.orderItemId) {
+                  @let cmp = priceComparisonByItemId().get(lp.orderItemId);
+                  <tr [class.ff-row-danger]="lp.isOverFulfilled || lp.hasIntegrityIssues">
+                    <td class="ff-mono">{{ lp.orderItemId }}</td>
+                    <td>
+                      <strong>{{ getProductName(lp.requestedProductId) }}</strong>
+                      <div class="ff-mono ff-muted">{{ lp.requestedProductId }}</div>
+                      @if (lp.activeSubstitutionId) {
+                        <div class="ff-sub-tag">
+                          Approved sub ({{ lp.activeSubstitutionId }}):
+                          <strong>{{ getProductName(lp.effectiveProductId) }}</strong>
+                        </div>
+                      }
+                    </td>
+                    <td class="num">
+                      <strong>{{ lp.requestedQty }}</strong> {{ getProductUnit(lp.requestedProductId) }}
+                      @if (lp.effectiveTargetQty !== lp.requestedQty) {
+                        <div class="ff-muted">Approved target: {{ lp.effectiveTargetQty }}</div>
+                      }
+                    </td>
+                    <td class="num">
+                      @if (cmp) {
+                        <strong>{{ cmp.unitPriceSnapshot | egpCurrency }}</strong>
+                        <div class="ff-muted">{{ cmp.snapshotLineTotal | egpCurrency }}</div>
+                      }
+                    </td>
+                    <td class="num">
+                      @if (cmp) {
+                        <div>{{ cmp.livePrice.effectiveUnitPrice | egpCurrency }}</div>
+                        <div class="ff-muted">
+                          {{ cmp.livePrice.source.replaceAll('_', ' ') }}
+                          @if (cmp.hasVariance) {
+                            · <strong>Δ {{ cmp.unitPriceDelta | egpCurrency: true }}</strong>
+                          }
+                        </div>
+                      }
+                    </td>
+                    <td class="num">
+                      <strong>{{ lp.fulfilledQty }}</strong>
+                      @if (lp.isOverFulfilled) {
+                        <div class="ff-field-error">+{{ lp.overFulfilledQty }} over!</div>
+                      }
+                    </td>
+                    <td class="num">{{ lp.remainingQty }}</td>
+                    <td class="num">
+                      <div>Ledger: <strong>{{ lp.ledgerAllocatedQty }}</strong></div>
+                      @if (lp.legacyAllocatedQty > 0) {
+                        <div class="ff-muted">Legacy (unknown batch): {{ lp.legacyAllocatedQty }}</div>
+                      }
+                      <div class="ff-muted">Unalloc: {{ lp.unallocatedRemainingQty }}</div>
+                    </td>
+                    <td>
+                      <div class="ff-actions-row">
+                        @if (lp.isOverFulfilled) {
+                          <ff-status-badge status="OVER_FULFILLED" />
+                        } @else if (lp.hasIntegrityIssues) {
+                          <ff-status-badge status="DATA_INTEGRITY_ERROR" />
+                        } @else if (lp.isNormalComplete) {
+                          <ff-status-badge status="FULFILLED" label="Complete" />
+                        } @else if (lp.resolutionStatus === 'RESOLVED') {
+                          <ff-status-badge status="RESOLVED" />
+                        } @else {
+                          <ff-status-badge status="OPEN" tone="info" />
+                        }
+
+                        @if (
+                          lp.remainingQty > 0 &&
+                          lp.totalActiveAllocatedQty === 0 &&
+                          lp.resolutionStatus === 'OPEN' &&
+                          !lp.hasIntegrityIssues &&
+                          d.order.status === 'PARTIALLY_FULFILLED'
+                        ) {
+                          <button
+                            type="button"
+                            class="ff-btn ff-btn-sm"
+                            (click)="startResolveLine(lp.orderItemId)"
+                          >
+                            Resolve Remainder
+                          </button>
+                        }
+                      </div>
+
+                      @if (resolvingItemId() === lp.orderItemId) {
+                        <form
+                          [formGroup]="resolveForm"
+                          class="ff-inline-resolve"
+                          (ngSubmit)="submitResolveLine(lp.orderItemId)"
+                        >
+                          <input
+                            type="text"
+                            class="ff-input"
+                            formControlName="note"
+                            placeholder="Reason for closing remaining qty…"
+                          />
+                          <button type="submit" class="ff-btn ff-btn-primary ff-btn-sm">Save</button>
+                          <button type="button" class="ff-btn ff-btn-sm" (click)="cancelResolveLine()">
+                            Cancel
+                          </button>
+                        </form>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @if (activeTab() === 'allocation') {
+          <div class="ff-tab-header-bar">
+            <p class="ff-muted">
+              New batch-level commitments are recorded in the allocation ledger. Historical pre-seeded allocations preserve unknown batch provenance and cannot be double-allocated.
+            </p>
+            <a routerLink="/allocation" [queryParams]="{ orderId: d.order.id }" class="ff-btn ff-btn-primary ff-btn-sm">
+              Open Allocation Workbench
+            </a>
+          </div>
+
+          @if (hasLegacyProvenance()) {
+            <ff-alert-banner
+              tone="warning"
+              title="Legacy Allocation — Batch Provenance Unknown"
+              message="This pre-seeded ALLOCATED order holds historical commitments without recorded batch IDs. New overlapping ledger allocations are blocked, and legacy dispatch will not mutate arbitrary batches."
+            />
+          }
+
+          @if (d.allocations.length === 0) {
+            <ff-empty-state
+              title="No ledger allocations recorded yet"
+              description="Approve the order and allocate eligible batches from the Allocation Workbench."
+            />
+          } @else {
+            <div class="ff-table-wrap">
+              <table class="ff-table">
+                <thead>
+                  <tr>
+                    <th>Allocation ID</th>
+                    <th>Line</th>
+                    <th>Batch</th>
+                    <th>Product</th>
+                    <th class="num">Allocated</th>
+                    <th class="num">Remaining Un-dispatched</th>
+                    <th>Substitution</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (alloc of d.allocations; track alloc.id) {
+                    @let rem = getRemainingAllocationQty(alloc);
+                    <tr>
+                      <td class="ff-mono">{{ alloc.id }}</td>
+                      <td class="ff-mono">{{ alloc.orderItemId }}</td>
+                      <td class="ff-mono">{{ alloc.batchId }}</td>
+                      <td>{{ getProductName(alloc.productId) }}</td>
+                      <td class="num">{{ alloc.quantity }}</td>
+                      <td class="num"><strong>{{ rem }}</strong></td>
+                      <td class="ff-mono">{{ alloc.substitutionId ?? '—' }}</td>
+                      <td>
+                        <button
+                          type="button"
+                          class="ff-btn ff-btn-sm"
+                          [disabled]="rem <= 0 || store.mutation().phase === 'pending'"
+                          (click)="releaseAllocation(alloc)"
+                        >
+                          Release ({{ rem }})
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        }
+
+        @if (activeTab() === 'fulfillment') {
+          <div class="ff-tab-header-bar">
+            <p class="ff-muted">
+              Shipments accumulate against preserved original requested quantities. Partial shipments never mark an order complete while unresolved remaining quantities exist.
+            </p>
+            <a routerLink="/fulfillment" [queryParams]="{ orderId: d.order.id }" class="ff-btn ff-btn-primary ff-btn-sm">
+              Create / Manage Shipments
+            </a>
+          </div>
+
+          @if (d.fulfillments.length === 0) {
+            <ff-empty-state
+              title="No shipments dispatched yet"
+              description="Allocate stock and dispatch full or partial shipments from Fulfillment & Dispatch."
+            />
+          } @else {
+            <div class="ff-shipment-list">
+              @for (ful of d.fulfillments; track ful.id) {
+                <article class="ff-shipment-card">
+                  <div class="ff-shipment-card__head">
+                    <div>
+                      <strong>Shipment #{{ ful.shipmentNo }}</strong>
+                      <span class="ff-mono ff-muted"> · {{ ful.id }}</span>
+                    </div>
+                    <div class="ff-actions-row">
+                      <span class="ff-mono ff-muted">{{ ful.dispatchedAt }}</span>
+                      <ff-status-badge [status]="ful.status" />
+                    </div>
+                  </div>
+                  <div class="ff-table-wrap">
+                    <table class="ff-table">
+                      <thead>
+                        <tr>
+                          <th>Line</th>
+                          <th>Product</th>
+                          <th class="num">Dispatched Qty</th>
+                          <th>Source</th>
+                          <th>Batch / Allocation</th>
+                          <th>Substitution</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (fi of ful.items; track $index) {
+                          @let src = getFulfillmentSource(fi);
+                          <tr>
+                            <td class="ff-mono">{{ fi.orderItemId }}</td>
+                            <td>{{ getProductName(fi.productId) }}</td>
+                            <td class="num"><strong>{{ fi.qty }}</strong></td>
+                            <td>
+                              @if (src === 'LEGACY_ALLOCATION') {
+                                <ff-status-badge
+                                  status="LEGACY_ALLOCATION"
+                                  label="Legacy allocation — batch provenance unknown"
+                                />
+                              } @else {
+                                <ff-status-badge status="LEDGER_ALLOCATION" tone="info" label="Ledger Allocation" />
+                              }
+                            </td>
+                            <td class="ff-mono">
+                              {{ fi.batchId ?? 'null' }} / {{ fi.allocationId ?? 'null' }}
+                            </td>
+                            <td class="ff-mono">{{ fi.substitutionId ?? '—' }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        }
+
+        @if (activeTab() === 'substitutions') {
+          <div class="ff-tab-header-bar">
+            <p class="ff-muted">
+              Substitutions preserve the originally requested product, quantity, and price snapshot. Customer approval is distinct from stock allocation.
+            </p>
+            <a routerLink="/substitutions" [queryParams]="{ orderId: d.order.id }" class="ff-btn ff-btn-primary ff-btn-sm">
+              Propose / Manage Substitutions
+            </a>
+          </div>
+
+          @if (substitutionViews().length === 0) {
+            <ff-empty-state
+              title="No substitutions for this order"
+              description="Propose a substitution from the Substitutions workspace if requested stock is unavailable."
+            />
+          } @else {
+            <div class="ff-shipment-list">
+              @for (ev of substitutionViews(); track ev.substitution.id) {
+                <article class="ff-shipment-card">
+                  <div class="ff-shipment-card__head">
+                    <div>
+                      <strong>{{ ev.substitution.id }}</strong>
+                      <span class="ff-mono ff-muted"> · Line {{ ev.substitution.orderItemId }}</span>
+                    </div>
+                    <ff-status-badge [status]="ev.substitution.status" />
+                  </div>
+                  @if (ev.warningMessage) {
+                    <ff-alert-banner tone="warning" title="Outside Recommended Substitutes" [message]="ev.warningMessage" />
+                  }
+                  <div class="ff-kv-grid">
+                    <div class="ff-kv">
+                      <div class="ff-kv-label">Originally Requested</div>
+                      <div class="ff-kv-value">{{ ev.requestedProduct.name }} ({{ ev.substitution.requestedQty }})</div>
+                      <div class="ff-muted">Snapshot: {{ ev.originalUnitPriceSnapshot | egpCurrency }}</div>
+                    </div>
+                    <div class="ff-kv">
+                      <div class="ff-kv-label">Proposed Replacement</div>
+                      <div class="ff-kv-value">{{ ev.proposedProduct.name }} ({{ ev.substitution.proposedQty }})</div>
+                      <div class="ff-muted">Proposed: {{ ev.substitution.proposedUnitPrice | egpCurrency }}</div>
+                    </div>
+                    <div class="ff-kv">
+                      <div class="ff-kv-label">Price Impact</div>
+                      <div class="ff-kv-value">{{ ev.totalPriceImpact | egpCurrency: true }}</div>
+                      <div class="ff-muted">Unit delta: {{ ev.unitPriceDelta | egpCurrency: true }}</div>
+                    </div>
+                  </div>
+                  <div class="ff-actions-row">
+                    @if (ev.canDecideApproval) {
+                      <button
+                        type="button"
+                        class="ff-btn ff-btn-primary ff-btn-sm"
+                        [disabled]="store.mutation().phase === 'pending'"
+                        (click)="decideSubstitution(ev.substitution.id, 'APPROVED')"
+                      >
+                        Record Customer Approval
+                      </button>
+                      <button
+                        type="button"
+                        class="ff-btn ff-btn-danger ff-btn-sm"
+                        [disabled]="store.mutation().phase === 'pending'"
+                        (click)="decideSubstitution(ev.substitution.id, 'REJECTED')"
+                      >
+                        Record Rejection
+                      </button>
+                    }
+                    @if (ev.canAllocateProposedProduct) {
+                      <a
+                        routerLink="/allocation"
+                        [queryParams]="{ orderId: d.order.id, itemId: ev.substitution.orderItemId }"
+                        class="ff-btn ff-btn-primary ff-btn-sm"
+                      >
+                        Allocate Replacement Stock (Separate Step)
+                      </a>
+                    }
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        }
+      </div>
+    </section>
+  </div>
+} @else {
+  <ff-empty-state
+    title="Order Not Found"
+    [description]="'No order matching ID ' + id() + ' exists in the current dataset.'"
+  />
+}

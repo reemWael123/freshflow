@@ -1,0 +1,14 @@
+<div class="ff-empty" [attr.aria-busy]="loading()">
+  @if (loading()) {
+    <div class="ff-spinner" aria-hidden="true"></div>
+  }
+  <h3 class="ff-empty__title">{{ title() }}</h3>
+  @if (description()) {
+    <p class="ff-empty__desc">{{ description() }}</p>
+  }
+  @if (actionLabel() && !loading()) {
+    <button type="button" class="ff-btn ff-btn-primary ff-btn-sm" (click)="action.emit()">
+      {{ actionLabel() }}
+    </button>
+  }
+</div>

@@ -1,0 +1,40 @@
+.ff-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+
+  &--neutral {
+    background: #e2e8f0;
+    color: #334155;
+  }
+
+  &--success {
+    background: var(--ff-success-bg);
+    color: var(--ff-success);
+  }
+
+  &--warning {
+    background: var(--ff-warning-bg);
+    color: var(--ff-warning);
+  }
+
+  &--danger {
+    background: var(--ff-danger-bg);
+    color: var(--ff-danger);
+  }
+
+  &--info {
+    background: var(--ff-info-bg);
+    color: var(--ff-info);
+  }
+
+  &--conflict {
+    background: var(--ff-conflict-bg);
+    color: var(--ff-conflict);
+  }
+}

@@ -1,0 +1,261 @@
+<div class="ff-shell">
+  @if (mobileMenuOpen()) {
+    <div class="ff-mobile-backdrop" (click)="closeMobileMenu()"></div>
+  }
+
+  <aside class="ff-sidebar" [class.open]="mobileMenuOpen()" aria-label="Main navigation">
+    <div class="ff-brand">
+      <a routerLink="/dashboard" class="ff-brand__link" (click)="closeMobileMenu()">
+        <span class="ff-brand__mark" aria-hidden="true">FF</span>
+        <span>
+          <span class="ff-brand__name">FreshFlow</span>
+          <span class="ff-brand__sub">Distribution Ops</span>
+        </span>
+      </a>
+    </div>
+
+    <nav class="ff-nav">
+      @for (item of navItems; track item.route) {
+        <a
+          [routerLink]="item.route"
+          routerLinkActive="active"
+          class="ff-nav__item"
+          (click)="closeMobileMenu()"
+        >
+          <span class="ff-nav__icon" aria-hidden="true">{{ item.icon }}</span>
+          <span class="ff-nav__label">{{ item.label }}</span>
+          @if (item.badgeCount && item.badgeCount() > 0) {
+            <span class="ff-nav__badge ff-num">{{ item.badgeCount() }}</span>
+          }
+        </a>
+      }
+    </nav>
+
+    <div class="ff-sidebar__footer">
+      <button
+        type="button"
+        class="ff-btn ff-btn-sm ff-sim-trigger"
+        (click)="toggleSimulationDrawer()"
+      >
+        ⚙ Simulation &amp; Reset
+      </button>
+      <div class="ff-meta-note">
+        <div>Clock: <strong>{{ clock.todayDate() }}</strong></div>
+        <div>{{ clock.timezone }} · {{ clock.currency }}</div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="ff-main-wrap">
+    <header class="ff-topbar">
+      <div class="ff-topbar__left">
+        <button
+          type="button"
+          class="ff-btn ff-btn-sm ff-mobile-toggle"
+          aria-label="Toggle navigation menu"
+          (click)="toggleMobileMenu()"
+        >
+          ☰
+        </button>
+        <div>
+          <nav class="ff-breadcrumbs" aria-label="Breadcrumb">
+            @for (crumb of breadcrumbs(); track crumb.label; let last = $last) {
+              @if (crumb.route && !last) {
+                <a [routerLink]="crumb.route">{{ crumb.label }}</a>
+                <span aria-hidden="true">/</span>
+              } @else {
+                <span aria-current="page">{{ crumb.label }}</span>
+              }
+            }
+          </nav>
+          <div class="ff-topbar__title">{{ currentTitle() }}</div>
+        </div>
+      </div>
+
+      <div class="ff-topbar__right">
+        <span class="ff-clock-pill ff-mono" title="Deterministic dataset reference date (meta.asOf)">
+          As Of {{ clock.todayDate() }} · EGP
+        </span>
+        <button
+          type="button"
+          class="ff-btn ff-btn-sm"
+          [disabled]="store.loading()"
+          (click)="refreshData()"
+        >
+          {{ store.loading() ? 'Refreshing…' : '↻ Refresh' }}
+        </button>
+        <button
+          type="button"
+          class="ff-btn ff-btn-sm"
+          [class.ff-btn-warning]="store.simulationState().failNextWrite"
+          (click)="toggleSimulationDrawer()"
+        >
+          Simulation
+        </button>
+        <div class="ff-operator" aria-label="Signed-in operator">
+          <span class="ff-operator__avatar" aria-hidden="true">OP</span>
+          <span class="ff-operator__name">Ops Desk</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="ff-content">
+      @if (store.loadError(); as err) {
+        <ff-alert-banner
+          tone="danger"
+          title="Unable to Load Authoritative State"
+          [message]="err.message"
+          actionLabel="Retry Refresh"
+          (action)="refreshData()"
+        />
+      }
+
+      @if (store.mutation().phase === 'pending') {
+        <ff-alert-banner
+          tone="info"
+          [title]="store.mutation().actionLabel + ' in progress…'"
+          message="Awaiting authoritative confirmation from server. No state is marked confirmed until the write succeeds."
+        />
+      }
+
+      @if (store.mutation().phase === 'conflict' && store.mutation().error; as conflictErr) {
+        <ff-alert-banner
+          tone="conflict"
+          title="Optimistic Concurrency Conflict (VERSION_CONFLICT)"
+          [message]="conflictErr.message"
+          actionLabel="Refresh Authoritative Data"
+          [dismissible]="true"
+          (action)="refreshData(); store.clearMutationFeedback()"
+          (dismissed)="store.clearMutationFeedback()"
+        >
+          @if (store.mutation().conflictBatch; as cb) {
+            <p class="ff-conflict-detail ff-mono">
+              Authoritative server batch {{ cb.id }}: version v{{ cb.version }}, received {{ cb.receivedQty }},
+              allocated {{ cb.allocatedQty }}, dispatched {{ cb.dispatchedQty }}. Stale command was NOT auto-retried.
+            </p>
+          }
+        </ff-alert-banner>
+      }
+
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+@if (simulationDrawerOpen()) {
+  <div class="ff-drawer-backdrop" (click)="toggleSimulationDrawer()">
+    <aside
+      class="ff-drawer"
+      role="dialog"
+      aria-label="Simulation and Reset Controls"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="ff-drawer__header">
+        <div>
+          <h2>Simulation &amp; Evaluator Controls</h2>
+          <p class="ff-muted">Deterministic server simulation tools. Random failures remain disabled.</p>
+        </div>
+        <button type="button" class="ff-btn ff-btn-sm" (click)="toggleSimulationDrawer()">✕</button>
+      </div>
+
+      <div class="ff-drawer__body">
+        <section class="ff-sim-section">
+          <h3>Network &amp; Failure Controls</h3>
+          <label class="ff-toggle-row">
+            <input
+              type="checkbox"
+              [checked]="store.simulationState().latencyEnabled"
+              (change)="store.setLatencyEnabled($any($event.target).checked)"
+            />
+            <span>Realistic Async Latency (250–900ms reads / 500–1400ms writes)</span>
+          </label>
+          <label class="ff-toggle-row">
+            <input
+              type="checkbox"
+              [checked]="store.simulationState().failNextWrite"
+              (change)="store.setFailNextWrite($any($event.target).checked)"
+            />
+            <span>Fail Next Write Deterministically (NETWORK error, zero mutation)</span>
+          </label>
+          <label class="ff-toggle-row">
+            <input
+              type="checkbox"
+              [checked]="store.simulationState().staleSearchDelayEnabled"
+              (change)="store.setStaleSearchDelayEnabled($any($event.target).checked)"
+            />
+            <span>Simulate Slow Earlier Search Responses (Scenario #9)</span>
+          </label>
+        </section>
+
+        <section class="ff-sim-section">
+          <h3>Concurrent Inventory Update (Version Conflict)</h3>
+          <p class="ff-muted">
+            Mutates the server batch directly while leaving your open screen on the previous version so
+            your next allocation triggers a genuine <code>VERSION_CONFLICT</code>.
+          </p>
+          <button type="button" class="ff-btn ff-btn-sm" (click)="triggerEvt001()">
+            Trigger EVT-001 on B-001 (-10 KG)
+          </button>
+
+          <div class="ff-sim-inline">
+            <div class="ff-field">
+              <label for="sim-batch">Eligible Batch for UI Conflict Demo</label>
+              <select
+                id="sim-batch"
+                class="ff-select"
+                [ngModel]="selectedConflictBatchId()"
+                (ngModelChange)="selectedConflictBatchId.set($event)"
+              >
+                @for (entry of store.enrichedBatches(); track entry.batch.id) {
+                  @if (
+                    entry.batch.status === 'AVAILABLE' &&
+                    entry.expiryAsOf.alertLevel !== 'EXPIRED' &&
+                    entry.metrics.isInvariantValid &&
+                    entry.metrics.availableQty >= 10
+                  ) {
+                    <option [value]="entry.batch.id">
+                      {{ entry.batch.id }} ({{ entry.product?.name }}, v{{ entry.batch.version }}, {{ entry.metrics.availableQty }} avail)
+                    </option>
+                  }
+                }
+              </select>
+            </div>
+            <button
+              type="button"
+              class="ff-btn ff-btn-warning ff-btn-sm"
+              (click)="triggerSelectedBatchConflict()"
+            >
+              Simulate -10 Concurrent Alloc
+            </button>
+          </div>
+        </section>
+
+        <section class="ff-sim-section">
+          <h3>Reset Authoritative Store</h3>
+          <p class="ff-muted">
+            Restores the in-memory store and browser persistence to pristine <code>seed-data.json</code>.
+          </p>
+          <button type="button" class="ff-btn ff-btn-danger ff-btn-sm" (click)="confirmResetDataset()">
+            Reset Dataset to Seed
+          </button>
+        </section>
+
+        @if (store.events().length > 0) {
+          <section class="ff-sim-section">
+            <h3>Recent Operational Log</h3>
+            <ul class="ff-event-list">
+              @for (ev of store.events().slice(0, 8); track ev.id) {
+                <li>
+                  <span class="ff-mono">{{ ev.type }}</span> — {{ ev.description }}
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+    </aside>
+  </div>
+}
+
+<ff-toast-container />
+<ff-confirm-dialog />

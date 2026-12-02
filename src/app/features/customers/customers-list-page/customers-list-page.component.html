@@ -1,0 +1,117 @@
+<div class="ff-page">
+  <header class="ff-page-header">
+    <div>
+      <h1 class="ff-page-title">Customers &amp; Commercial Context</h1>
+      <p class="ff-page-subtitle">
+        Account status, credit exposure (outstanding balance + all open reservations counted once), shelf-life minimums, and contract pricing agreements.
+      </p>
+    </div>
+  </header>
+
+  <section class="ff-card">
+    <form [formGroup]="filterForm" class="ff-filter-bar" aria-label="Customer filters">
+      <div class="ff-field ff-field-grow">
+        <label for="cust-search">Search Customer</label>
+        <input
+          id="cust-search"
+          type="search"
+          class="ff-input"
+          formControlName="search"
+          placeholder="Name, ID, or segment…"
+        />
+      </div>
+
+      <div class="ff-field">
+        <label for="cust-status">Account Status</label>
+        <select id="cust-status" class="ff-select" formControlName="status">
+          <option value="ALL">All Statuses</option>
+          <option value="ACTIVE">Active</option>
+          <option value="ON_HOLD">On Hold</option>
+        </select>
+      </div>
+
+      <label class="ff-check-inline">
+        <input type="checkbox" formControlName="alertsOnly" />
+        <span>Credit &amp; Hold Alerts Only</span>
+      </label>
+
+      <button type="button" class="ff-btn" (click)="resetFilters()">Reset</button>
+    </form>
+  </section>
+
+  <section class="ff-card">
+    @if (rows().length === 0) {
+      <ff-empty-state
+        title="No matching customers"
+        description="Adjust or clear your filters to see all customer accounts."
+        actionLabel="Clear Filters"
+        (action)="resetFilters()"
+      />
+    } @else {
+      <div class="ff-table-wrap">
+        <table class="ff-table">
+          <thead>
+            <tr>
+              <th>Customer</th>
+              <th>Status &amp; Restrictions</th>
+              <th class="num">Credit Limit</th>
+              <th class="num">Outstanding</th>
+              <th class="num">Open Res.</th>
+              <th class="num">Projected Exposure</th>
+              <th class="num">Remaining Credit</th>
+              <th class="num">Min Shelf Life</th>
+              <th class="num">Agreements</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.customer.id) {
+              <tr
+                [class.ff-row-danger]="row.credit.isAccountOnHold || row.credit.isCreditLimitExceeded || row.credit.hasIntegrityIssues"
+                [class.ff-row-warning]="!row.credit.isCreditLimitExceeded && row.credit.warnings.length > 0"
+              >
+                <td>
+                  <a [routerLink]="['/customers', row.customer.id]" class="ff-cust-link">
+                    {{ row.customer.name }}
+                  </a>
+                  <div class="ff-mono ff-muted">
+                    {{ row.customer.id }} · {{ row.customer.type.replace('_', ' ') }}
+                  </div>
+                </td>
+                <td>
+                  <div class="ff-signal-stack">
+                    <ff-status-badge [status]="row.customer.status" />
+                    @if (row.credit.isAccountOnHold) {
+                      <ff-status-badge status="ACCOUNT_ON_HOLD" />
+                    }
+                    @if (row.credit.isCreditLimitExceeded) {
+                      <ff-status-badge status="CREDIT_BLOCK" />
+                    }
+                    @if (row.credit.hasIntegrityIssues) {
+                      <ff-status-badge status="DATA_INTEGRITY_ERROR" />
+                    }
+                  </div>
+                </td>
+                <td class="num">{{ row.customer.creditLimit | egpCurrency }}</td>
+                <td class="num">{{ row.credit.outstandingBalance | egpCurrency }}</td>
+                <td class="num">{{ row.credit.totalOpenReservations | egpCurrency }}</td>
+                <td class="num">
+                  <strong>{{ row.credit.totalProjectedExposure | egpCurrency }}</strong>
+                  <div class="ff-muted">{{ row.credit.utilizationPercent }}%</div>
+                </td>
+                <td class="num" [class.ff-field-error]="row.credit.remainingCredit < 0">
+                  <strong>{{ row.credit.remainingCredit | egpCurrency }}</strong>
+                </td>
+                <td class="num">{{ row.customer.minimumRemainingShelfLifeDays }}d</td>
+                <td class="num">{{ row.agreementsCount }}</td>
+                <td>
+                  <a [routerLink]="['/customers', row.customer.id]" class="ff-btn ff-btn-sm">Profile</a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>

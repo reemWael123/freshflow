@@ -1,0 +1,210 @@
+<div class="ff-page">
+  <header class="ff-page-header">
+    <div>
+      <h1 class="ff-page-title">Operations Dashboard</h1>
+      <p class="ff-page-subtitle">
+        Live operational overview derived from authoritative state as of
+        <strong>{{ clock.todayDate() }}</strong> ({{ clock.timezone }}). Every indicator drills down to its source record.
+      </p>
+    </div>
+    <div class="ff-actions-row">
+      <a routerLink="/orders" [queryParams]="{ status: 'PENDING_REVIEW' }" class="ff-btn ff-btn-primary">
+        Review Pending Orders ({{ summary().pendingReviewCount }})
+      </a>
+      <a routerLink="/allocation" class="ff-btn">Allocation Workbench</a>
+      <a routerLink="/fulfillment" class="ff-btn">Dispatch Queue</a>
+    </div>
+  </header>
+
+  @if (criticalAlertsCount() > 0) {
+    <ff-alert-banner
+      tone="danger"
+      [title]="criticalAlertsCount() + ' Critical Operational Alert(s) Require Attention'"
+      message="Review credit blocks, account holds, critically expiring stock, pending substitutions, or integrity issues below."
+    />
+  }
+
+  <section class="ff-grid-kpi" aria-label="Operational KPIs">
+    <a routerLink="/orders" class="ff-kpi-card">
+      <span class="ff-kpi-card__label">Open Orders</span>
+      <span class="ff-kpi-card__value ff-num">{{ store.totalOpenOrdersCount() }}</span>
+      <span class="ff-kpi-card__meta">of {{ store.orders().length }} total orders</span>
+    </a>
+
+    <a routerLink="/orders" [queryParams]="{ status: 'PENDING_REVIEW' }" class="ff-kpi-card ff-kpi-card--info">
+      <span class="ff-kpi-card__label">Pending Review</span>
+      <span class="ff-kpi-card__value ff-num">{{ summary().pendingReviewCount }}</span>
+      <span class="ff-kpi-card__meta">Awaiting commercial check</span>
+    </a>
+
+    <a routerLink="/orders" [queryParams]="{ status: 'ON_HOLD' }" class="ff-kpi-card ff-kpi-card--danger">
+      <span class="ff-kpi-card__label">Orders On Hold</span>
+      <span class="ff-kpi-card__value ff-num">{{ store.ordersOnHoldCount() }}</span>
+      <span class="ff-kpi-card__meta">Account or order hold active</span>
+    </a>
+
+    <a routerLink="/orders" [queryParams]="{ status: 'PARTIALLY_ALLOCATED' }" class="ff-kpi-card ff-kpi-card--warning">
+      <span class="ff-kpi-card__label">Partially Allocated</span>
+      <span class="ff-kpi-card__value ff-num">{{ store.partiallyAllocatedOrdersCount() }}</span>
+      <span class="ff-kpi-card__meta">Awaiting remaining stock</span>
+    </a>
+
+    <a routerLink="/inventory" class="ff-kpi-card ff-kpi-card--success">
+      <span class="ff-kpi-card__label">Available Inventory</span>
+      <span class="ff-kpi-card__value ff-num">{{ store.totalAvailableInventoryUnits() }}</span>
+      <span class="ff-kpi-card__meta">{{ store.lowStockBatchesCount() }} low-stock batch(es)</span>
+    </a>
+
+    <a routerLink="/inventory" [queryParams]="{ expiry: 'EXPIRING' }" class="ff-kpi-card ff-kpi-card--danger">
+      <span class="ff-kpi-card__label">Expiring Batches (≤5d)</span>
+      <span class="ff-kpi-card__value ff-num">{{ summary().expiringBatchesCount }}</span>
+      <span class="ff-kpi-card__meta">Evaluated vs {{ clock.todayDate() }}</span>
+    </a>
+
+    <a routerLink="/fulfillment" class="ff-kpi-card ff-kpi-card--info">
+      <span class="ff-kpi-card__label">Dispatch Queue</span>
+      <span class="ff-kpi-card__value ff-num">{{ summary().dispatchQueueCount }}</span>
+      <span class="ff-kpi-card__meta">Allocated / partially fulfilled</span>
+    </a>
+
+    <a routerLink="/substitutions" class="ff-kpi-card ff-kpi-card--warning">
+      <span class="ff-kpi-card__label">Pending Substitutions</span>
+      <span class="ff-kpi-card__value ff-num">{{ summary().pendingSubstitutionsCount }}</span>
+      <span class="ff-kpi-card__meta">Awaiting customer approval</span>
+    </a>
+
+    <a routerLink="/customers" [queryParams]="{ alertsOnly: 'true' }" class="ff-kpi-card ff-kpi-card--danger">
+      <span class="ff-kpi-card__label">Credit &amp; Hold Alerts</span>
+      <span class="ff-kpi-card__value ff-num">{{ summary().creditAlertsCount }}</span>
+      <span class="ff-kpi-card__meta">Hold, block, or ≥85% utilized</span>
+    </a>
+  </section>
+
+  <div class="ff-grid-2">
+    <section class="ff-card">
+      <div class="ff-card-header">
+        <h2 class="ff-card-title">Allocation Issues &amp; Integrity Alerts ({{ summary().allocationIssuesCount }})</h2>
+        <a routerLink="/orders" [queryParams]="{ alertType: 'ALLOCATION_ISSUES' }" class="ff-btn ff-btn-sm">
+          View All
+        </a>
+      </div>
+      @if (summary().allocationIssueItems.length === 0) {
+        <ff-empty-state title="No allocation issues" description="All active orders have sufficient eligible stock." />
+      } @else {
+        <ul class="ff-alert-list">
+          @for (item of summary().allocationIssueItems.slice(0, 7); track item.id) {
+            <li>
+              <a [routerLink]="item.route.slice()" [queryParams]="item.queryParams" class="ff-alert-row">
+                <div class="ff-alert-row__text">
+                  <span class="ff-alert-row__title">{{ item.title }}</span>
+                  <span class="ff-alert-row__sub">{{ item.subtitle }}</span>
+                </div>
+                <ff-status-badge [status]="item.severity" />
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="ff-card">
+      <div class="ff-card-header">
+        <h2 class="ff-card-title">Customer Credit &amp; Account Alerts ({{ summary().creditAlertsCount }})</h2>
+        <a routerLink="/customers" [queryParams]="{ alertsOnly: 'true' }" class="ff-btn ff-btn-sm">
+          View Customers
+        </a>
+      </div>
+      @if (summary().creditAlertItems.length === 0) {
+        <ff-empty-state title="No credit alerts" description="All accounts are active and below 85% credit utilization." />
+      } @else {
+        <ul class="ff-alert-list">
+          @for (item of summary().creditAlertItems; track item.id) {
+            <li>
+              <a [routerLink]="item.route.slice()" class="ff-alert-row">
+                <div class="ff-alert-row__text">
+                  <span class="ff-alert-row__title">{{ item.title }}</span>
+                  <span class="ff-alert-row__sub">{{ item.subtitle }}</span>
+                </div>
+                <ff-status-badge [status]="item.severity" />
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="ff-card">
+      <div class="ff-card-header">
+        <h2 class="ff-card-title">Batches Approaching Expiration ({{ summary().expiringBatchesCount }})</h2>
+        <a routerLink="/inventory" [queryParams]="{ expiry: 'EXPIRING' }" class="ff-btn ff-btn-sm">
+          Open Inventory
+        </a>
+      </div>
+      @if (summary().expiringBatchItems.length === 0) {
+        <ff-empty-state title="No expiring batches" description="No active stock expires within 5 days of business date." />
+      } @else {
+        <ul class="ff-alert-list">
+          @for (item of summary().expiringBatchItems; track item.id) {
+            <li>
+              <a [routerLink]="item.route.slice()" [queryParams]="item.queryParams" class="ff-alert-row">
+                <div class="ff-alert-row__text">
+                  <span class="ff-alert-row__title">{{ item.title }}</span>
+                  <span class="ff-alert-row__sub">{{ item.subtitle }}</span>
+                </div>
+                <ff-status-badge [status]="item.severity" />
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="ff-card">
+      <div class="ff-card-header">
+        <h2 class="ff-card-title">Dispatch Queue ({{ summary().dispatchQueueCount }})</h2>
+        <a routerLink="/fulfillment" class="ff-btn ff-btn-sm">Open Fulfillment</a>
+      </div>
+      @if (summary().dispatchQueueItems.length === 0) {
+        <ff-empty-state title="Dispatch queue empty" description="Allocate approved orders to queue shipments." />
+      } @else {
+        <ul class="ff-alert-list">
+          @for (item of summary().dispatchQueueItems; track item.id) {
+            <li>
+              <a [routerLink]="item.route.slice()" [queryParams]="item.queryParams" class="ff-alert-row">
+                <div class="ff-alert-row__text">
+                  <span class="ff-alert-row__title">{{ item.title }}</span>
+                  <span class="ff-alert-row__sub">{{ item.subtitle }}</span>
+                </div>
+                <ff-status-badge [status]="item.severity" />
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+
+  <section class="ff-card">
+    <div class="ff-card-header">
+      <h2 class="ff-card-title">Pending Orders for Commercial Review ({{ summary().pendingReviewCount }})</h2>
+      <a routerLink="/orders" [queryParams]="{ status: 'PENDING_REVIEW' }" class="ff-btn ff-btn-sm">
+        Open Orders Workspace
+      </a>
+    </div>
+    @if (summary().pendingReviewItems.length === 0) {
+      <ff-empty-state title="No orders awaiting review" description="All pending orders have been reviewed." />
+    } @else {
+      <div class="ff-pending-grid">
+        @for (item of summary().pendingReviewItems.slice(0, 6); track item.id) {
+          <a [routerLink]="item.route.slice()" class="ff-alert-row ff-alert-row--bordered">
+            <div class="ff-alert-row__text">
+              <span class="ff-alert-row__title">{{ item.title }}</span>
+              <span class="ff-alert-row__sub">{{ item.subtitle }}</span>
+            </div>
+            <ff-status-badge status="PENDING_REVIEW" />
+          </a>
+        }
+      </div>
+    }
+  </section>
+</div>

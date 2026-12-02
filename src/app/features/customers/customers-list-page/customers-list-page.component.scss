@@ -1,0 +1,23 @@
+.ff-field-grow {
+  flex: 1 1 240px;
+}
+
+.ff-check-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  padding-bottom: 0.45rem;
+  cursor: pointer;
+}
+
+.ff-cust-link {
+  font-weight: 700;
+}
+
+.ff-signal-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}

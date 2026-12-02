@@ -1,0 +1,305 @@
+@if (customer(); as cust) {
+  @let credit = creditExposure()!;
+  <div class="ff-page">
+    <header class="ff-page-header">
+      <div>
+        <div class="ff-title-row">
+          <h1 class="ff-page-title">{{ cust.name }}</h1>
+          <ff-status-badge [status]="cust.status" />
+          @if (credit.isAccountOnHold) {
+            <ff-status-badge status="ACCOUNT_ON_HOLD" />
+          }
+          @if (credit.isCreditLimitExceeded) {
+            <ff-status-badge status="CREDIT_BLOCK" />
+          }
+          @if (credit.hasIntegrityIssues) {
+            <ff-status-badge status="DATA_INTEGRITY_ERROR" />
+          }
+        </div>
+        <p class="ff-page-subtitle">
+          <span class="ff-mono">{{ cust.id }}</span> · {{ cust.type.replace('_', ' ') }} ·
+          Payment Terms: {{ cust.paymentTermsDays }} days ·
+          Min Remaining Shelf Life: <strong>{{ cust.minimumRemainingShelfLifeDays }} day(s)</strong> ·
+          Contract-Promotion Stacking: <strong>{{ cust.allowContractPromotionStacking ? 'Allowed' : 'Disabled' }}</strong>
+        </p>
+      </div>
+      <a routerLink="/customers" class="ff-btn">All Customers</a>
+    </header>
+
+    @for (blocker of credit.blockers; track blocker.code) {
+      <ff-alert-banner tone="danger" [title]="blocker.code" [message]="blocker.message" />
+    }
+    @for (warning of credit.warnings; track warning.code) {
+      <ff-alert-banner tone="warning" [title]="warning.code" [message]="warning.message" />
+    }
+
+    <section class="ff-card">
+      <div class="ff-card-header">
+        <h2 class="ff-card-title">Credit Exposure Breakdown</h2>
+        <span class="ff-muted">
+          Open-reservation policy includes PENDING_REVIEW, APPROVED, PARTIALLY_ALLOCATED, ALLOCATED, PARTIALLY_FULFILLED, and ON_HOLD (each counted once).
+        </span>
+      </div>
+      <div class="ff-kv-grid">
+        <div class="ff-kv">
+          <div class="ff-kv-label">Credit Limit</div>
+          <div class="ff-kv-value">{{ credit.creditLimit | egpCurrency }}</div>
+        </div>
+        <div class="ff-kv">
+          <div class="ff-kv-label">Outstanding Balance</div>
+          <div class="ff-kv-value">{{ credit.outstandingBalance | egpCurrency }}</div>
+        </div>
+        <div class="ff-kv">
+          <div class="ff-kv-label">Open Order Reservations</div>
+          <div class="ff-kv-value">{{ credit.totalOpenReservations | egpCurrency }}</div>
+          <div class="ff-muted">{{ credit.includedOpenOrderIds.length }} open order(s)</div>
+        </div>
+        <div class="ff-kv">
+          <div class="ff-kv-label">Total Projected Exposure</div>
+          <div class="ff-kv-value" [class.danger]="credit.isCreditLimitExceeded">
+            {{ credit.totalProjectedExposure | egpCurrency }} ({{ credit.utilizationPercent }}%)
+          </div>
+        </div>
+        <div class="ff-kv">
+          <div class="ff-kv-label">Remaining Credit</div>
+          <div
+            class="ff-kv-value"
+            [class.danger]="credit.remainingCredit < 0"
+            [class.success]="credit.remainingCredit > 0"
+          >
+            {{ credit.remainingCredit | egpCurrency }}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="ff-grid-2">
+      <section class="ff-card">
+        <div class="ff-card-header">
+          <h2 class="ff-card-title">Applicable Pricing Agreements ({{ agreements().length }})</h2>
+        </div>
+        @if (agreements().length === 0) {
+          <ff-empty-state
+            title="No customer-specific agreements"
+            description="Standard catalog base prices and eligible active promotions apply."
+          />
+        } @else {
+          <div class="ff-table-wrap">
+            <table class="ff-table">
+              <thead>
+                <tr>
+                  <th>Agreement</th>
+                  <th>Product</th>
+                  <th class="num">Contract Price</th>
+                  <th>Validity</th>
+                  <th>Stacking</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (agr of agreements(); track agr.id) {
+                  <tr>
+                    <td class="ff-mono">{{ agr.id }}</td>
+                    <td>{{ getProductName(agr.productId) }} ({{ agr.productId }})</td>
+                    <td class="num"><strong>{{ agr.unitPrice | egpCurrency }}</strong></td>
+                    <td class="ff-mono">{{ agr.validFrom }} → {{ agr.validTo }}</td>
+                    <td>{{ agr.allowPromotionStacking ? 'Allowed' : 'No' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <section class="ff-card ff-sim-box">
+        <div class="ff-card-header">
+          <div>
+            <h2 class="ff-card-title">Controlled Live Price Simulation (Scenario #5)</h2>
+            <p class="ff-muted">
+              Modify a live base price or pricing agreement to verify that existing orders retain their historical <code>unitPriceSnapshot</code> unchanged.
+            </p>
+          </div>
+          <ff-status-badge status="SIMULATION" tone="conflict" label="Simulation Only" />
+        </div>
+
+        <form [formGroup]="priceSimForm" class="ff-sim-form" (ngSubmit)="applyLivePriceSimulation()">
+          <div class="ff-field">
+            <label for="sim-target-type">Price Target</label>
+            <select id="sim-target-type" class="ff-select" formControlName="target">
+              <option value="PRICING_AGREEMENT">Customer Pricing Agreement</option>
+              <option value="PRODUCT_BASE_PRICE">Catalog Product Base Price</option>
+            </select>
+          </div>
+
+          <div class="ff-field">
+            <label for="sim-target-id">Select Target</label>
+            <select id="sim-target-id" class="ff-select" formControlName="targetId">
+              <option value="">Choose target…</option>
+              @if (priceSimForm.controls.target.value === 'PRICING_AGREEMENT') {
+                @for (agr of agreements(); track agr.id) {
+                  <option [value]="agr.id">
+                    {{ agr.id }} — {{ getProductName(agr.productId) }} (current {{ agr.unitPrice }} EGP)
+                  </option>
+                }
+              } @else {
+                @for (p of store.products(); track p.id) {
+                  <option [value]="p.id">
+                    {{ p.id }} — {{ p.name }} (base {{ p.basePrice }} EGP)
+                  </option>
+                }
+              }
+            </select>
+          </div>
+
+          <div class="ff-field">
+            <label for="sim-new-price">New Live Unit Price (EGP)</label>
+            <input
+              id="sim-new-price"
+              type="number"
+              min="0"
+              step="0.5"
+              class="ff-input"
+              formControlName="newUnitPrice"
+            />
+          </div>
+
+          <button type="submit" class="ff-btn ff-btn-warning" [disabled]="priceSimForm.invalid">
+            Apply Simulated Live Price
+          </button>
+        </form>
+      </section>
+    </div>
+
+    <section class="ff-card">
+      <div class="ff-card-header">
+        <h2 class="ff-card-title">Live Effective Pricing Catalog (as of {{ clock.todayDate() }})</h2>
+        <span class="ff-muted">Includes customer-specific agreements, active promotions, and stacking eligibility across all products</span>
+      </div>
+      <div class="ff-table-wrap">
+        <table class="ff-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th class="num">Base Price</th>
+              <th>Applied Agreement</th>
+              <th class="num">Effective Live Price</th>
+              <th>Pricing Source &amp; Stacking</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of livePricingCatalog(); track entry.product.id) {
+              <tr>
+                <td>
+                  <strong>{{ entry.product.name }}</strong>
+                  <span class="ff-mono ff-muted"> ({{ entry.product.id }})</span>
+                </td>
+                <td class="num">{{ entry.breakdown.basePrice | egpCurrency }}</td>
+                <td class="ff-mono">
+                  @if (entry.breakdown.appliedAgreement; as agr) {
+                    {{ agr.id }} ({{ agr.unitPrice | egpCurrency }})
+                  } @else {
+                    <span class="ff-muted">—</span>
+                  }
+                </td>
+                <td class="num"><strong>{{ entry.breakdown.effectiveUnitPrice | egpCurrency }}</strong></td>
+                <td>
+                  {{ entry.breakdown.source.replaceAll('_', ' ') }}
+                  @if (entry.breakdown.appliedPromotion; as promo) {
+                    <div class="ff-muted">Promo {{ promo.id }} (-{{ promo.discountPercent }}%)</div>
+                  }
+                  @if (entry.breakdown.promotionBlockedReason) {
+                    <div class="ff-muted">{{ entry.breakdown.promotionBlockedReason }}</div>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ff-card">
+      <div class="ff-card-header">
+        <h2 class="ff-card-title">Order Price Snapshots vs. Current Live Pricing</h2>
+        <span class="ff-muted">Historical snapshots never rewrite when live catalog/agreement prices change</span>
+      </div>
+      <div class="ff-table-wrap">
+        <table class="ff-table">
+          <thead>
+            <tr>
+              <th>Order</th>
+              <th>Product</th>
+              <th class="num">Stored Snapshot</th>
+              <th class="num">Current Live Price</th>
+              <th>Live Source</th>
+              <th class="num">Unit Variance</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of snapshotComparisons(); track row.orderId + row.comparison.orderItemId) {
+              <tr [class.ff-row-warning]="row.comparison.hasVariance">
+                <td class="ff-mono">
+                  <a [routerLink]="['/orders', row.orderId]">{{ row.orderId }}</a>
+                </td>
+                <td>{{ row.product.name }} ({{ row.comparison.requestedQty }} {{ row.product.unit }})</td>
+                <td class="num"><strong>{{ row.comparison.unitPriceSnapshot | egpCurrency }}</strong></td>
+                <td class="num">{{ row.comparison.livePrice.effectiveUnitPrice | egpCurrency }}</td>
+                <td>
+                  {{ row.comparison.livePrice.source.replaceAll('_', ' ') }}
+                  @if (row.comparison.livePrice.promotionBlockedReason) {
+                    <div class="ff-muted">{{ row.comparison.livePrice.promotionBlockedReason }}</div>
+                  }
+                </td>
+                <td class="num">
+                  @if (row.comparison.hasVariance) {
+                    <strong>{{ row.comparison.unitPriceDelta | egpCurrency: true }}</strong>
+                  } @else {
+                    <span class="ff-muted">0 EGP</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ff-card">
+      <div class="ff-card-header">
+        <h2 class="ff-card-title">Customer Orders ({{ customerOrders().length }})</h2>
+      </div>
+      <div class="ff-table-wrap">
+        <table class="ff-table">
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Delivery Date</th>
+              <th>Status</th>
+              <th class="num">Line Subtotal</th>
+              <th class="num">Credit Reservation</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (order of customerOrders(); track order.id) {
+              <tr>
+                <td class="ff-mono">
+                  <a [routerLink]="['/orders', order.id]">{{ order.id }}</a>
+                </td>
+                <td class="ff-mono">{{ order.requestedDeliveryDate }}</td>
+                <td><ff-status-badge [status]="order.status" /></td>
+                <td class="num">{{ getOrderSubtotal(order.id) | egpCurrency }}</td>
+                <td class="num">{{ order.creditReservation | egpCurrency }}</td>
+                <td>
+                  <a [routerLink]="['/orders', order.id]" class="ff-btn ff-btn-sm">Inspect Order</a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+} @else {
+  <ff-empty-state title="Customer Not Found" [description]="'No customer matching ' + id() + ' exists.'" />
+}
